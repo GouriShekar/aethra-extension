@@ -21,8 +21,7 @@ async function startFocusSession(task, topic, keywords, duration) {
     await chrome.storage.local.set({
         focusSession: session
     });
-    // Start check-in reminders
-    await startCheckInReminder();
+   
 
     // Create focus timer
     await chrome.alarms.create("focusSessionEnd", {

@@ -1,6 +1,6 @@
 
 // Load the Focus Management module
-importScripts("focus.js", "relevance.js", "reminders.js");
+importScripts("focus.js", "relevance.js");
 
 console.log("AETHRA Extension Started!");
 
@@ -116,26 +116,4 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
         checkCurrentWebsite();
     }
 
-});
-// Listen for check-in reminder alarm
-chrome.alarms.onAlarm.addListener(async (alarm) => {
-
-    if (alarm.name === "focusCheckIn") {
-
-        const result = await chrome.storage.local.get("focusSession");
-
-        if (result.focusSession &&
-            result.focusSession.status === "active") {
-
-            chrome.notifications.create("focusReminder", {
-                type: "basic",
-                iconUrl: "icon.png",
-                title: "AETHRA Focus Check-in",
-                message: "Are you still focused on your task?",
-                priority: 2
-            });
-
-            console.log("AETHRA Check-in Reminder Sent!");
-        }
-    }
 });
