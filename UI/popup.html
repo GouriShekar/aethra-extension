@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AETHRA - Intelligent Focus Companion</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    
+    <!-- Header with AETHRA Branding -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">
+          <!-- Geometric Focus Icon -->
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="16" cy="16" r="14" stroke="#3F5E52" stroke-width="2.2" fill="#B8D0C5" fill-opacity="0.4"/>
+            <path d="M16 7L23 24H19.2L17.7 20H14.3L12.8 24H9L16 7Z" fill="#3F5E52"/>
+            <circle cx="16" cy="14" r="2" fill="#EBF1ED"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">AETHRA</h1>
+          <p class="brand-subtitle">Adaptive Attention System</p>
+        </div>
+      </div>
+      <span class="status-badge" id="globalStatusBadge">Ready</span>
+    </header>
+
+    <!-- =====================================================================
+         1. FOCUS SESSION SETUP (Requirement 1)
+         ===================================================================== -->
+    <main id="setupView" class="view-panel active">
+      <div class="panel-intro">
+        <span class="panel-tag">SECTION 1</span>
+        <h2 class="panel-heading">Focus Session Setup</h2>
+        <p class="panel-desc">Configure your study session. Relevance is checked automatically by the ML engine.</p>
+      </div>
+
+      <!-- 1. Task Name Input -->
+      <div class="form-group">
+        <label for="taskNameInput" class="field-label">
+          <span>Task Name</span>
+          <span class="field-hint">What are you working on?</span>
+        </label>
+        <input 
+          type="text" 
+          id="taskNameInput" 
+          class="text-input" 
+          placeholder="e.g. Complete ML Assignment, Study Operating Systems" 
+          value="Complete ML Assignment"
+        >
+      </div>
+
+      <!-- 2. Focus Topic Input (Semantic Relevance Engine) -->
+      <div class="form-group">
+        <label for="focusTopicInput" class="field-label">
+          <span>Focus Topic</span>
+          <span class="field-hint">Topic for ML relevance check</span>
+        </label>
+        <div class="input-with-badge">
+          <input 
+            type="text" 
+            id="focusTopicInput" 
+            class="text-input" 
+            placeholder="e.g. Machine Learning, Operating Systems" 
+            value="Machine Learning"
+          >
+          <span class="ml-chip">ML Engine</span>
+        </div>
+        <p class="helper-text">💡 Visited URLs & page titles are automatically matched against this topic.</p>
+      </div>
+
+      <!-- 3. Study Duration Selector (15, 25, 30, 45, 60 minutes) -->
+      <div class="form-group">
+        <label class="field-label">
+          <span>Study Duration</span>
+          <span class="field-hint" id="durationHint">25 minutes</span>
+        </label>
+        <div class="duration-selector" id="durationSelector">
+          <button type="button" class="dur-btn" data-time="15">15m</button>
+          <button type="button" class="dur-btn active" data-time="25">25m</button>
+          <button type="button" class="dur-btn" data-time="30">30m</button>
+          <button type="button" class="dur-btn" data-time="45">45m</button>
+          <button type="button" class="dur-btn" data-time="60">60m</button>
+        </div>
+      </div>
+
+      <!-- 4. Start Focus Button -->
+      <button id="startFocusBtn" class="btn btn-primary btn-block">
+        ▶ Start Focus Session
+      </button>
+    </main>
+
+    <!-- =====================================================================
+         2. ACTIVE FOCUS SESSION (Requirements 2, 3, 4)
+         ===================================================================== -->
+    <main id="activeView" class="view-panel" style="display: none;">
+      
+      <!-- Current Session Info Header -->
+      <div class="active-session-header">
+        <div class="active-meta">
+          <div class="active-label">CURRENT TASK</div>
+          <div class="active-task-name" id="activeTaskDisplay">Complete ML Assignment</div>
+          <div class="topic-tag-wrap">
+            <span class="topic-badge">📚 Topic: <strong id="activeTopicDisplay">Machine Learning</strong></span>
+            <span class="live-status-pill">
+              <span class="pulse-dot"></span> Active
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Countdown Timer Ring -->
+      <div class="timer-card">
+        <div class="timer-circle">
+          <svg class="progress-ring" width="130" height="130">
+            <circle class="progress-ring-bg" stroke="#EBF1ED" stroke-width="8" fill="transparent" r="54" cx="65" cy="65" />
+            <circle id="timerRing" class="progress-ring-indicator" stroke="#87A99C" stroke-width="8" stroke-linecap="round" fill="transparent" r="54" cx="65" cy="65" />
+          </svg>
+          <div class="timer-content">
+            <div class="timer-time" id="timerDisplay">25:00</div>
+            <div class="timer-label">Remaining</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Website Activity Statistics -->
+      <section class="activity-section">
+        <div class="section-title-row">
+          <span class="section-title">🌐 Website Activity</span>
+          <span class="sub-badge">ML Relevance Engine</span>
+        </div>
+        <div class="stats-grid">
+          <!-- Relevant Websites Card -->
+          <div class="stat-card stat-relevant">
+            <div class="stat-icon">✓</div>
+            <div class="stat-body">
+              <div class="stat-value" id="relevantCount">0</div>
+              <div class="stat-title">Relevant Websites</div>
+              <div class="stat-sub">Related to focus topic</div>
+            </div>
+          </div>
+
+          <!-- Unrelated Websites Card -->
+          <div class="stat-card stat-unrelated">
+            <div class="stat-icon">✕</div>
+            <div class="stat-body">
+              <div class="stat-value" id="unrelatedCount">0</div>
+              <div class="stat-title">Unrelated Websites</div>
+              <div class="stat-sub">Distracting pages detected</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Scroll Behaviour Status -->
+      <section class="scroll-section">
+        <div class="section-title-row">
+          <span class="section-title">📜 Scroll Behaviour Status</span>
+          <span class="sub-badge">Scikit-Learn Classifier</span>
+        </div>
+        <div class="scroll-status-card" id="scrollStatusCard">
+          <div class="scroll-icon-wrap" id="scrollIconWrap">
+            <span id="scrollIcon">🟢</span>
+          </div>
+          <div class="scroll-info">
+            <div class="scroll-state-row">
+              <span class="scroll-state-badge focused" id="scrollBadge">Focused</span>
+              <span class="scroll-confidence" id="scrollConfidence">94% match</span>
+            </div>
+            <p class="scroll-desc" id="scrollDesc">Steady line-by-line reading movement detected.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stop Session Button -->
+      <div class="active-actions">
+        <button id="stopSessionBtn" class="btn btn-danger btn-block">
+          ⏹ Stop Session
+        </button>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         5. SESSION SUMMARY (Requirement 5)
+         ===================================================================== -->
+    <main id="summaryView" class="view-panel" style="display: none;">
+      <div class="panel-intro text-center">
+        <div class="summary-success-icon" id="summaryIcon">🎉</div>
+        <h2 class="panel-heading" id="summaryHeading">Session Summary</h2>
+        <p class="panel-desc" id="summarySub">Here is your focus performance review.</p>
+      </div>
+
+      <!-- 7 Required Summary Metrics -->
+      <div class="summary-card">
+        <div class="summary-row">
+          <span class="summary-label">📝 Task Name</span>
+          <span class="summary-val text-bold" id="sumTaskName">Complete ML Assignment</span>
+        </div>
+
+        <div class="summary-row">
+          <span class="summary-label">🎯 Focus Topic</span>
+          <span class="summary-val badge-val" id="sumTopic">Machine Learning</span>
+        </div>
+
+        <div class="summary-row">
+          <span class="summary-label">⏱️ Total Duration</span>
+          <span class="summary-val" id="sumDuration">25 minutes</span>
+        </div>
+
+        <div class="summary-row">
+          <span class="summary-label">✅ Relevant Websites</span>
+          <span class="summary-val tag-success" id="sumRelevant">5 visits</span>
+        </div>
+
+        <div class="summary-row">
+          <span class="summary-label">⚠️ Unrelated Websites</span>
+          <span class="summary-val tag-warning" id="sumUnrelated">1 visit</span>
+        </div>
+
+        <div class="summary-row">
+          <span class="summary-label">🧠 Scroll Behaviour</span>
+          <span class="summary-val" id="sumScroll">Focused (94%)</span>
+        </div>
+
+        <div class="summary-row highlight-row">
+          <span class="summary-label">📌 Completion Status</span>
+          <span class="summary-val status-pill-completed" id="sumStatus">Completed</span>
+        </div>
+      </div>
+
+      <div class="summary-actions">
+        <button id="newSessionBtn" class="btn btn-primary btn-block">
+          🔄 Start New Session
+        </button>
+      </div>
+    </main>
+
+    <!-- Navigation Footer (Persistent across views) -->
+    <footer class="footer-actions">
+      <button class="nav-btn highlight" id="openDashboardBtn">
+        📊 Open Analytics Dashboard
+      </button>
+      <button class="nav-btn secondary-nav" id="openBreaksBtn">
+        🎮 Focus Break Games (4 Games)
+      </button>
+    </footer>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
