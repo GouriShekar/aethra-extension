@@ -1,0 +1,31 @@
+
+{
+  "manifest_version": 3,
+  "name": "AETHRA",
+  "version": "1.0.0",
+  "description": "An Adaptive Browser-Based Focus and Attention Support System",
+
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "tabs",
+    "activeTab"
+  ],
+
+  "host_permissions": [
+    "http://127.0.0.1:5000/*"
+  ],
+
+  "background": {
+    "service_worker": "extension-core/background.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["extension-core/contentScript.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
