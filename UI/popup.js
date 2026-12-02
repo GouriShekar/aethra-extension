@@ -2,15 +2,18 @@
 // AETHRA - Intelligent Focus Companion
 // Chrome Extension Popup Script (Manifest V3 Compliant)
 // Implements all 5 Frontend Requirements:
-// 1. Focus Session Setup (Task Name, Focus Topic, 15/25/30/45/60m)
+// 1. Focus Session Setup (Task chips, Focus Topic, 15/25/30/45/60m + Custom)
 // 2. Active Focus Session (Live Task, Topic, Countdown Timer, Stop button)
 // 3. Website Activity Statistics (Relevant vs Unrelated Counts)
 // 4. Scroll Behaviour Status (ML Classifier: Focused / Skimming / Distracted)
 // 5. Session Summary (7-point performance review & dashboard logging)
+// Extra: Break games open automatically when a session completes.
 // ==========================================================================
 
 const BACKEND_URL = "http://127.0.0.1:5000/api";
 const CIRCUMFERENCE = 339.29;
+const MIN_CUSTOM_MINUTES = 1;
+const MAX_CUSTOM_MINUTES = 180;
 
 document.addEventListener("DOMContentLoaded", () => {
   // ------------------------------------------------------------------------
@@ -22,10 +25,12 @@ document.addEventListener("DOMContentLoaded", () => {
   let timerInterval = null;
   let isRunning = false;
   let sessionStartTime = null;
+  let customActive = false;   // true when the Custom duration button is selected
+  let autoBreaks = true;      // open break games automatically when time is up
 
   // Session Data Model
   let currentSession = {
-    taskName: "Complete ML Assignment",
+    taskName: "Reading",
     focusTopic: "Machine Learning",
     durationMinutes: 25,
     relevantCount: 0,
@@ -46,9 +51,13 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Section 1: Setup Elements
   const taskNameInput = document.getElementById("taskNameInput");
+  const taskChips = document.querySelectorAll(".task-chip");
   const focusTopicInput = document.getElementById("focusTopicInput");
   const durBtns = document.querySelectorAll(".dur-btn");
   const durationHint = document.getElementById("durationHint");
+  const customDurationRow = document.getElementById("customDurationRow");
+  const customMinutesInput = document.getElementById("customMinutesInput");
+  const autoBreakToggle = document.getElementById("autoBreakToggle");
   const startFocusBtn = document.getElementById("startFocusBtn");
 
   // Section 2: Active Session Elements
@@ -79,6 +88,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const sumStatus = document.getElementById("sumStatus");
   const summaryIcon = document.getElementById("summaryIcon");
   const summaryHeading = document.getElementById("summaryHeading");
+  const summarySub = document.getElementById("summarySub");
   const newSessionBtn = document.getElementById("newSessionBtn");
 
   // Persistent Nav Buttons
@@ -110,17 +120,98 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   // ------------------------------------------------------------------------
-  // Duration Selector Logic (15, 25, 30, 45, 60m)
+  // Task Name Chips (tap to select, "Other" reveals the text box)
   // ------------------------------------------------------------------------
+  taskChips.forEach(chip => {
+    chip.addEventListener("click", () => {
+      taskChips.forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+
+      if (chip.dataset.task === "__other") {
+        taskNameInput.style.display = "block";
+        taskNameInput.value = "";
+        taskNameInput.focus();
+      } else {
+        taskNameInput.style.display = "none";
+        taskNameInput.value = chip.dataset.task;
+      }
+    });
+  });
+
+  // ------------------------------------------------------------------------
+  // Duration Selector Logic (15, 25, 30, 45, 60m + Custom)
+  // ------------------------------------------------------------------------
+  function setDuration(mins) {
+    selectedMinutes = mins;
+    remainingSeconds = mins * 60;
+    if (durationHint) {
+      durationHint.textContent = `${mins} ${mins === 1 ? "minute" : "minutes"}`;
+    }
+  }
+
+  function readCustomMinutes() {
+    let v = customMinutesInput ? parseInt(customMinutesInput.value, 10) : NaN;
+    if (isNaN(v)) v = 25;
+    return Math.min(MAX_CUSTOM_MINUTES, Math.max(MIN_CUSTOM_MINUTES, v));
+  }
+
   durBtns.forEach(btn => {
     btn.addEventListener("click", () => {
       durBtns.forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      selectedMinutes = parseInt(btn.dataset.time, 10);
-      remainingSeconds = selectedMinutes * 60;
-      if (durationHint) durationHint.textContent = `${selectedMinutes} minutes`;
+
+      if (btn.dataset.time === "custom") {
+        customActive = true;
+        if (customDurationRow) customDurationRow.style.display = "flex";
+        setDuration(readCustomMinutes());
+        if (customMinutesInput) {
+          customMinutesInput.focus();
+          customMinutesInput.select();
+        }
+      } else {
+        customActive = false;
+        if (customDurationRow) customDurationRow.style.display = "none";
+        setDuration(parseInt(btn.dataset.time, 10));
+      }
     });
   });
+
+  if (customMinutesInput) {
+    // Live update while typing (only valid values)
+    customMinutesInput.addEventListener("input", () => {
+      const raw = parseInt(customMinutesInput.value, 10);
+      if (!isNaN(raw) && raw >= MIN_CUSTOM_MINUTES && raw <= MAX_CUSTOM_MINUTES) {
+        setDuration(raw);
+      }
+    });
+    // Fix out-of-range or empty values when the user leaves the box
+    customMinutesInput.addEventListener("change", () => {
+      const v = readCustomMinutes();
+      customMinutesInput.value = v;
+      setDuration(v);
+    });
+  }
+
+  // ------------------------------------------------------------------------
+  // Auto-open Break Games toggle (remembered between popup opens)
+  // ------------------------------------------------------------------------
+  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+    chrome.storage.local.get(["aethra_auto_breaks"], (res) => {
+      if (typeof res.aethra_auto_breaks === "boolean") {
+        autoBreaks = res.aethra_auto_breaks;
+        if (autoBreakToggle) autoBreakToggle.checked = autoBreaks;
+      }
+    });
+  }
+
+  if (autoBreakToggle) {
+    autoBreakToggle.addEventListener("change", () => {
+      autoBreaks = autoBreakToggle.checked;
+      if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set({ aethra_auto_breaks: autoBreaks });
+      }
+    });
+  }
 
   // ------------------------------------------------------------------------
   // Timer Rendering
@@ -187,7 +278,14 @@ document.addEventListener("DOMContentLoaded", () => {
   // Section 1 -> 2: Start Focus Session
   // ------------------------------------------------------------------------
   function startFocusSession() {
-    const taskName = (taskNameInput && taskNameInput.value.trim()) ? taskNameInput.value.trim() : "Complete ML Assignment";
+    // Make sure a Custom value is valid before starting
+    if (customActive) {
+      const v = readCustomMinutes();
+      if (customMinutesInput) customMinutesInput.value = v;
+      setDuration(v);
+    }
+
+    const taskName = (taskNameInput && taskNameInput.value.trim()) ? taskNameInput.value.trim() : "Study Session";
     const focusTopic = (focusTopicInput && focusTopicInput.value.trim()) ? focusTopicInput.value.trim() : "Machine Learning";
 
     currentSession.taskName = taskName;
@@ -370,8 +468,20 @@ document.addEventListener("DOMContentLoaded", () => {
       }).catch(() => {});
     } catch (err) {}
 
+    // Auto-open break games only when the session finished by itself
+    const willAutoOpen = statusText === "Completed" && autoBreaks;
+    if (summarySub) {
+      summarySub.textContent = willAutoOpen
+        ? "🎮 Time's up! Opening your break games..."
+        : "Here is your focus performance review.";
+    }
+
     // Switch to Section 5: Session Summary View
     switchView("summary");
+
+    if (willAutoOpen) {
+      setTimeout(openBreaksHub, 1500);
+    }
   }
 
   // ------------------------------------------------------------------------

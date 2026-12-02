@@ -1,21 +1,19 @@
 // ==========================================================================
 // AETHRA - Chrome Extension Background Service Worker (Manifest V3)
-// Handles:
-// 1. Session lifecycle (START_FOCUS_SESSION, STOP_FOCUS_SESSION)
-// 2. Real-time URL relevance classification against current Focus Topic
-// 3. Storage sync for Popup UI & Dashboard
+// 1. Manages focus session lifecycle
+// 2. Real-time URL and semantic topic relevance checker
 // ==========================================================================
 
 let activeSession = null;
 let relevantCount = 0;
 let unrelatedCount = 0;
 
-// Listen for messages from popup.js or content scripts
+// Listen for messages from popup.js
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action === "START_FOCUS_SESSION") {
     activeSession = {
       taskName: message.taskName,
-      focusTopic: message.focusTopic.toLowerCase(),
+      focusTopic: (message.focusTopic || "").toLowerCase(),
       durationMinutes: message.durationMinutes,
       startTime: message.startTime || Date.now()
     };
@@ -42,7 +40,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
-// Real-time URL and Title semantic topic check when user browses
+// Real-time URL topic checker
 chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
   if (changeInfo.status === "complete" && tab.url && activeSession) {
     if (tab.url.startsWith("chrome://") || tab.url.startsWith("edge://") || tab.url.startsWith("about:")) {
@@ -52,7 +50,6 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     const topicWords = activeSession.focusTopic.split(/\s+/).filter(w => w.length > 2);
     const pageText = `${tab.title || ""} ${tab.url || ""}`.toLowerCase();
 
-    // Check if page contains topic keywords or academic domains
     const isTopicMatch = topicWords.some(word => pageText.includes(word));
     const isAcademic = /arxiv|github|medium|wikipedia|docs|sciencedirect|ieee|coursera|edx|edu/.test(pageText);
 

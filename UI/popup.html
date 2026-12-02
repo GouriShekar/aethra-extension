@@ -38,18 +38,28 @@
         <p class="panel-desc">Configure your study session. Relevance is checked automatically by the ML engine.</p>
       </div>
 
-      <!-- 1. Task Name Input -->
+      <!-- 1. Task Name (tap to select) -->
       <div class="form-group">
-        <label for="taskNameInput" class="field-label">
+        <label class="field-label">
           <span>Task Name</span>
-          <span class="field-hint">What are you working on?</span>
+          <span class="field-hint">Pick what you're working on</span>
         </label>
+        <div class="task-chips" id="taskChips">
+          <button type="button" class="task-chip active" data-task="Reading">📖 Reading</button>
+          <button type="button" class="task-chip" data-task="Researching">🔬 Researching</button>
+          <button type="button" class="task-chip" data-task="Writing">✍️ Writing</button>
+          <button type="button" class="task-chip" data-task="Assignment">📝 Assignment</button>
+          <button type="button" class="task-chip" data-task="Revising">🧠 Revising</button>
+          <button type="button" class="task-chip" data-task="Lecture">🎧 Lecture</button>
+          <button type="button" class="task-chip" data-task="__other">✏️ Other</button>
+        </div>
         <input 
           type="text" 
           id="taskNameInput" 
-          class="text-input" 
-          placeholder="e.g. Complete ML Assignment, Study Operating Systems" 
-          value="Complete ML Assignment"
+          class="text-input task-other-input" 
+          placeholder="Type your task..." 
+          value="Reading"
+          style="display: none;"
         >
       </div>
 
@@ -72,7 +82,7 @@
         <p class="helper-text">💡 Visited URLs & page titles are automatically matched against this topic.</p>
       </div>
 
-      <!-- 3. Study Duration Selector (15, 25, 30, 45, 60 minutes) -->
+      <!-- 3. Study Duration Selector (15, 25, 30, 45, 60 + Custom) -->
       <div class="form-group">
         <label class="field-label">
           <span>Study Duration</span>
@@ -84,7 +94,30 @@
           <button type="button" class="dur-btn" data-time="30">30m</button>
           <button type="button" class="dur-btn" data-time="45">45m</button>
           <button type="button" class="dur-btn" data-time="60">60m</button>
+          <button type="button" class="dur-btn" id="customDurBtn" data-time="custom">Custom</button>
         </div>
+
+        <!-- Custom time box (shown only when Custom is selected) -->
+        <div class="custom-duration-row" id="customDurationRow" style="display: none;">
+          <span class="custom-label">Your own time</span>
+          <div class="custom-input-wrap">
+            <input
+              type="number"
+              id="customMinutesInput"
+              class="custom-minutes-input"
+              min="1"
+              max="180"
+              value="20"
+            >
+            <span class="custom-unit">minutes (1-180)</span>
+          </div>
+        </div>
+
+        <!-- Auto-open break games when the session ends -->
+        <label class="auto-break-row" for="autoBreakToggle">
+          <input type="checkbox" id="autoBreakToggle" checked>
+          <span>🎮 Open break games automatically when time is up</span>
+        </label>
       </div>
 
       <!-- 4. Start Focus Button -->
@@ -102,7 +135,7 @@
       <div class="active-session-header">
         <div class="active-meta">
           <div class="active-label">CURRENT TASK</div>
-          <div class="active-task-name" id="activeTaskDisplay">Complete ML Assignment</div>
+          <div class="active-task-name" id="activeTaskDisplay">Reading</div>
           <div class="topic-tag-wrap">
             <span class="topic-badge">📚 Topic: <strong id="activeTopicDisplay">Machine Learning</strong></span>
             <span class="live-status-pill">
@@ -197,7 +230,7 @@
       <div class="summary-card">
         <div class="summary-row">
           <span class="summary-label">📝 Task Name</span>
-          <span class="summary-val text-bold" id="sumTaskName">Complete ML Assignment</span>
+          <span class="summary-val text-bold" id="sumTaskName">Reading</span>
         </div>
 
         <div class="summary-row">
@@ -244,7 +277,7 @@
         📊 Open Analytics Dashboard
       </button>
       <button class="nav-btn secondary-nav" id="openBreaksBtn">
-        🎮 Focus Break Games (4 Games)
+        🎮 Focus Break Games (8 Games)
       </button>
     </footer>
 

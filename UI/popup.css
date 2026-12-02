@@ -1,7 +1,7 @@
 /* ==========================================================================
    AETHRA - Intelligent Focus Companion
    Chrome Extension Popup Stylesheet (Sage Green Theme)
-   Manifest V3 Compliant - Self Contained
+   Manifest V3 Compliant - Self Contained (Original Working Version)
    ========================================================================== */
 
 :root {
@@ -145,7 +145,7 @@ body {
   text-align: center;
 }
 
-/* Form Controls (Setup View) */
+/* Section 1: Setup View Elements */
 .form-group {
   display: flex;
   flex-direction: column;
@@ -212,10 +212,46 @@ body {
   line-height: 1.3;
 }
 
-/* 5 Duration Buttons */
+/* Task Name chips (tap to select) */
+.task-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.task-chip {
+  padding: 6px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle);
+  background: #FFFFFF;
+  color: var(--sage-dark);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.task-chip:hover {
+  background: #F4F7F5;
+  border-color: var(--sage-primary);
+}
+
+.task-chip.active {
+  background: var(--sage-primary);
+  border-color: var(--sage-primary);
+  color: #FFFFFF;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(135, 169, 156, 0.3);
+}
+
+.task-other-input {
+  margin-top: 2px;
+}
+
+/* Duration Buttons (15 / 25 / 30 / 45 / 60 + Custom) */
 .duration-selector {
   display: flex;
-  gap: 6px;
+  gap: 5px;
 }
 
 .dur-btn {
@@ -243,7 +279,68 @@ body {
   font-weight: 700;
 }
 
-/* Active Session Card */
+/* Custom time box */
+.custom-duration-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 6px 10px;
+}
+
+.custom-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--sage-dark);
+}
+
+.custom-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.custom-minutes-input {
+  width: 62px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sage-dark);
+  text-align: center;
+  outline: none;
+  background: #FFFFFF;
+}
+
+.custom-minutes-input:focus {
+  border-color: var(--sage-primary);
+  box-shadow: 0 0 0 2px rgba(135, 169, 156, 0.25);
+}
+
+.custom-unit {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+/* Auto-open break games checkbox */
+.auto-break-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.auto-break-row input {
+  accent-color: var(--sage-primary);
+  cursor: pointer;
+}
+
+/* Section 2: Active Session View Elements */
 .active-session-header {
   background: #FFFFFF;
   border: 1px solid var(--border-subtle);
@@ -311,7 +408,7 @@ body {
   100% { transform: scale(0.9); opacity: 0.7; }
 }
 
-/* Circular Timer */
+/* Timer Card */
 .timer-card {
   background: #FFFFFF;
   border-radius: var(--radius-card);
@@ -361,7 +458,7 @@ body {
   letter-spacing: 0.5px;
 }
 
-/* Website Activity Section */
+/* Section 3: Website Activity Statistics */
 .activity-section,
 .scroll-section {
   display: flex;
@@ -462,7 +559,7 @@ body {
   line-height: 1.2;
 }
 
-/* Scroll Behaviour Status Card */
+/* Section 4: Scroll Behaviour Status */
 .scroll-status-card {
   background: #FFFFFF;
   border-radius: var(--radius-sm);
@@ -524,7 +621,7 @@ body {
   line-height: 1.3;
 }
 
-/* Session Summary View */
+/* Section 5: Session Summary View */
 .summary-success-icon {
   font-size: 32px;
   margin-bottom: 2px;
@@ -601,7 +698,7 @@ body {
   border-radius: var(--radius-pill);
 }
 
-/* Buttons */
+/* Buttons & Actions */
 .btn {
   padding: 10px 14px;
   border-radius: var(--radius-sm);
