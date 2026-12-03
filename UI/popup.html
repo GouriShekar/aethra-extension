@@ -8,12 +8,11 @@
 </head>
 <body>
   <div class="popup-container">
-    
+
     <!-- Header with AETHRA Branding -->
     <header class="header">
       <div class="brand">
         <div class="brand-icon">
-          <!-- Geometric Focus Icon -->
           <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
             <circle cx="16" cy="16" r="14" stroke="#3F5E52" stroke-width="2.2" fill="#B8D0C5" fill-opacity="0.4"/>
             <path d="M16 7L23 24H19.2L17.7 20H14.3L12.8 24H9L16 7Z" fill="#3F5E52"/>
@@ -29,7 +28,7 @@
     </header>
 
     <!-- =====================================================================
-         1. FOCUS SESSION SETUP (Requirement 1)
+         1. FOCUS SESSION SETUP
          ===================================================================== -->
     <main id="setupView" class="view-panel active">
       <div class="panel-intro">
@@ -38,7 +37,7 @@
         <p class="panel-desc">Configure your study session. Relevance is checked automatically by the ML engine.</p>
       </div>
 
-      <!-- 1. Task Name (tap to select) -->
+      <!-- Task Name (tap to select) -->
       <div class="form-group">
         <label class="field-label">
           <span>Task Name</span>
@@ -53,28 +52,28 @@
           <button type="button" class="task-chip" data-task="Lecture">🎧 Lecture</button>
           <button type="button" class="task-chip" data-task="__other">✏️ Other</button>
         </div>
-        <input 
-          type="text" 
-          id="taskNameInput" 
-          class="text-input task-other-input" 
-          placeholder="Type your task..." 
+        <input
+          type="text"
+          id="taskNameInput"
+          class="text-input task-other-input"
+          placeholder="Type your task..."
           value="Reading"
           style="display: none;"
         >
       </div>
 
-      <!-- 2. Focus Topic Input (Semantic Relevance Engine) -->
+      <!-- Focus Topic Input -->
       <div class="form-group">
         <label for="focusTopicInput" class="field-label">
           <span>Focus Topic</span>
           <span class="field-hint">Topic for ML relevance check</span>
         </label>
         <div class="input-with-badge">
-          <input 
-            type="text" 
-            id="focusTopicInput" 
-            class="text-input" 
-            placeholder="e.g. Machine Learning, Operating Systems" 
+          <input
+            type="text"
+            id="focusTopicInput"
+            class="text-input"
+            placeholder="e.g. Machine Learning, Operating Systems"
             value="Machine Learning"
           >
           <span class="ml-chip">ML Engine</span>
@@ -82,7 +81,7 @@
         <p class="helper-text">💡 Visited URLs & page titles are automatically matched against this topic.</p>
       </div>
 
-      <!-- 3. Study Duration Selector (15, 25, 30, 45, 60 + Custom) -->
+      <!-- Study Duration Selector -->
       <div class="form-group">
         <label class="field-label">
           <span>Study Duration</span>
@@ -97,7 +96,7 @@
           <button type="button" class="dur-btn" id="customDurBtn" data-time="custom">Custom</button>
         </div>
 
-        <!-- Custom time box (shown only when Custom is selected) -->
+        <!-- Custom Time Input -->
         <div class="custom-duration-row" id="customDurationRow" style="display: none;">
           <span class="custom-label">Your own time</span>
           <div class="custom-input-wrap">
@@ -113,25 +112,23 @@
           </div>
         </div>
 
-        <!-- Auto-open break games when the session ends -->
+        <!-- Auto-open Break Games Toggle -->
         <label class="auto-break-row" for="autoBreakToggle">
           <input type="checkbox" id="autoBreakToggle" checked>
           <span>🎮 Open break games automatically when time is up</span>
         </label>
       </div>
 
-      <!-- 4. Start Focus Button -->
+      <!-- Start Focus Button -->
       <button id="startFocusBtn" class="btn btn-primary btn-block">
         ▶ Start Focus Session
       </button>
     </main>
 
     <!-- =====================================================================
-         2. ACTIVE FOCUS SESSION (Requirements 2, 3, 4)
+         2. ACTIVE FOCUS SESSION
          ===================================================================== -->
     <main id="activeView" class="view-panel" style="display: none;">
-      
-      <!-- Current Session Info Header -->
       <div class="active-session-header">
         <div class="active-meta">
           <div class="active-label">CURRENT TASK</div>
@@ -159,14 +156,13 @@
         </div>
       </div>
 
-      <!-- 3. Website Activity Statistics -->
+      <!-- Website Activity Statistics -->
       <section class="activity-section">
         <div class="section-title-row">
           <span class="section-title">🌐 Website Activity</span>
           <span class="sub-badge">ML Relevance Engine</span>
         </div>
         <div class="stats-grid">
-          <!-- Relevant Websites Card -->
           <div class="stat-card stat-relevant">
             <div class="stat-icon">✓</div>
             <div class="stat-body">
@@ -176,7 +172,6 @@
             </div>
           </div>
 
-          <!-- Unrelated Websites Card -->
           <div class="stat-card stat-unrelated">
             <div class="stat-icon">✕</div>
             <div class="stat-body">
@@ -188,7 +183,7 @@
         </div>
       </section>
 
-      <!-- 4. Scroll Behaviour Status -->
+      <!-- Scroll Behaviour Status -->
       <section class="scroll-section">
         <div class="section-title-row">
           <span class="section-title">📜 Scroll Behaviour Status</span>
@@ -217,7 +212,7 @@
     </main>
 
     <!-- =====================================================================
-         5. SESSION SUMMARY (Requirement 5)
+         3. SESSION SUMMARY
          ===================================================================== -->
     <main id="summaryView" class="view-panel" style="display: none;">
       <div class="panel-intro text-center">
@@ -226,7 +221,6 @@
         <p class="panel-desc" id="summarySub">Here is your focus performance review.</p>
       </div>
 
-      <!-- 7 Required Summary Metrics -->
       <div class="summary-card">
         <div class="summary-row">
           <span class="summary-label">📝 Task Name</span>
@@ -271,7 +265,7 @@
       </div>
     </main>
 
-    <!-- Navigation Footer (Persistent across views) -->
+    <!-- Persistent Navigation Footer -->
     <footer class="footer-actions">
       <button class="nav-btn highlight" id="openDashboardBtn">
         📊 Open Analytics Dashboard

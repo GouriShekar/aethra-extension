@@ -1,6 +1,7 @@
 /* AETHRA Cognitive Breaks - full replacement for breaks.js
    Updated: Mini Maze (4 levels, stars, keys, doors), Falling Shapes (replaces Go/No-Go),
-   Connect Dots (cartoon animals), Flow Art (loop restarts every time it opens). */
+   Connect Dots (cartoon animals), Flow Art (loop restarts every time it opens),
+   and Back to Previous Tab / Active Task navigation. */
 (() => {
   const $ = id => document.getElementById(id);
   const rnd = (a, b) => Math.random() * (b - a) + a;
@@ -476,4 +477,63 @@
   }));
   $('flowClearBtn').onclick = flowClear;
   $('flowBurstBtn').onclick = () => spawn(230, 140, 120, true);
+
+  /* ---------- Back to Previous Tab / Active Task ---------- */
+  const prevTabBtns = [$('backToPrevTabBtn'), $('backToPrevTabBtnGame')].filter(Boolean);
+  if (prevTabBtns.length) {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(['aethra_last_task'], res => {
+        const task = res && res.aethra_last_task ? String(res.aethra_last_task).trim() : '';
+        const label = task ? `← Back to ${task} (Previous Tab)` : '← Back to Previous Tab';
+        prevTabBtns.forEach(btn => { btn.textContent = label; });
+      });
+    }
+
+    const goToPreviousTab = () => {
+      stopAll();
+      if (typeof chrome !== 'undefined' && chrome.tabs && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.get(['aethra_return_tab_id'], res => {
+          const targetId = res && res.aethra_return_tab_id;
+          chrome.tabs.getCurrent(curTab => {
+            const closeSelf = () => {
+              if (curTab && curTab.id) chrome.tabs.remove(curTab.id);
+              else window.close();
+            };
+
+            const fallbackToAdjacent = () => {
+              chrome.tabs.query({ currentWindow: true }, tabs => {
+                const others = (tabs || []).filter(t => !curTab || t.id !== curTab.id);
+                const prev = curTab && others.length
+                  ? (others.find(t => t.index === curTab.index - 1) || others[others.length - 1])
+                  : others[0];
+                if (prev && prev.id) chrome.tabs.update(prev.id, { active: true }, closeSelf);
+                else closeSelf();
+              });
+            };
+
+            if (targetId && (!curTab || targetId !== curTab.id)) {
+              chrome.tabs.get(targetId, tab => {
+                if (chrome.runtime.lastError || !tab) { fallbackToAdjacent(); return; }
+                chrome.tabs.update(targetId, { active: true }, () => {
+                  if (tab.windowId && chrome.windows && chrome.windows.update) {
+                    chrome.windows.update(tab.windowId, { focused: true }, closeSelf);
+                  } else {
+                    closeSelf();
+                  }
+                });
+              });
+            } else {
+              fallbackToAdjacent();
+            }
+          });
+        });
+      } else if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.close();
+      }
+    };
+
+    prevTabBtns.forEach(btn => btn.addEventListener('click', goToPreviousTab));
+  }
 })();
