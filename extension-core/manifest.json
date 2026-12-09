@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "AETHRA - Focus & Reading Assistant",
+  "version": "1.0.0",
+  "description": "Smart focus assistant with ML scroll tracking, dynamic semantic relevance, and Pippo focus enforcer.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:5000/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["contentScript.js"],
+      "css": ["pippo.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AETHRA Focus Control"
+  }
+}

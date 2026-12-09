@@ -1,334 +1,207 @@
+console.log("🚀 AETHRA Service Worker Active");
 
-importScripts("focus.js", "relevance.js");
+const API_BASE = "http://127.0.0.1:5000";
+const lastChecked = new Map();
+const tabSnippets = new Map();
 
-console.log("AETHRA Extension Started!");
-
-const API_BASE_URL = "http://127.0.0.1:5000";
-
-// Prevent duplicate website counting
-const lastTrackedPage = new Map();
-
-// Extension installation
-chrome.runtime.onInstalled.addListener(() => {
-    console.log("AETHRA Extension Installed Successfully!");
-});
-
-// START AND STOP FOCUS SESSION
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  // Start Focus Session
+  if (message.action === "START_FOCUS_SESSION") {
+    (async () => {
+      const { topic, task, duration } = message;
+      const session = {
+        status: "active",
+        topic,
+        task,
+        duration,
+        startTime: Date.now(),
+        scrollStatus: "Focused",
+        lastRelevance: "Checking..."
+      };
 
-    if (message.action === "START_FOCUS_SESSION") {
+      await chrome.storage.local.set({ focusSession: session });
+      chrome.alarms.create("focusTimer", { delayInMinutes: duration });
+      lastChecked.clear();
 
-        (async () => {
-            try {
-                const { task, topic, duration } = message;
-
-                if (
-                    !task ||
-                    !topic ||
-                    !Number.isFinite(Number(duration)) ||
-                    Number(duration) <= 0
-                ) {
-                    throw new Error("Please provide valid focus details.");
-                }
-
-                // Keywords are optional because semantic NLP uses the topic
-                await startFocusSession(
-                    task,
-                    topic,
-                    [],
-                    Number(duration)
-                );
-
-                const result = await chrome.storage.local.get("focusSession");
-
-                const session = {
-                    ...result.focusSession,
-                    relevantVisits: 0,
-                    unrelatedVisits: 0,
-                    scrollStatus: "Not available"
-                };
-
-                await chrome.storage.local.set({
-                    focusSession: session
-                });
-
-                lastTrackedPage.clear();
-
-                console.log("AETHRA Focus Session Started!");
-                sendResponse({ success: true, session });
-
-            } catch (error) {
-                console.error("Focus Session Error:", error);
-                sendResponse({
-                    success: false,
-                    error: error.message
-                });
-            }
-        })();
-
-        return true;
-    }
-
-    // STOP FOCUS SESSION
-    if (message.action === "STOP_FOCUS_SESSION") {
-
-        (async () => {
-            try {
-                await chrome.alarms.clear("focusSessionEnd");
-
-                const result = await chrome.storage.local.get("focusSession");
-
-                if (result.focusSession) {
-                    const updatedSession = {
-                        ...result.focusSession,
-                        status: "stopped",
-                        endTime: Date.now()
-                    };
-
-                    await chrome.storage.local.set({
-                        focusSession: updatedSession
-                    });
-
-                    lastTrackedPage.clear();
-
-                    console.log("AETHRA Focus Session Stopped!");
-
-                    sendResponse({
-                        success: true,
-                        session: updatedSession
-                    });
-                } else {
-                    sendResponse({
-                        success: false,
-                        error: "No active focus session found."
-                    });
-                }
-
-            } catch (error) {
-                sendResponse({
-                    success: false,
-                    error: error.message
-                });
-            }
-        })();
-
-        return true;
-    }
-});
-
-
-// FOCUS TIMER COMPLETION
-chrome.alarms.onAlarm.addListener(async (alarm) => {
-
-    if (alarm.name !== "focusSessionEnd") return;
-
-    const result = await chrome.storage.local.get("focusSession");
-
-    if (
-        result.focusSession &&
-        result.focusSession.status === "active"
-    ) {
-        const updatedSession = {
-            ...result.focusSession,
-            status: "completed",
-            endTime: Date.now()
-        };
-
-        await chrome.storage.local.set({
-            focusSession: updatedSession
-        });
-
-        console.log("AETHRA Focus Session Completed!");
-    }
-});
-
-
-// WEBSITE RELEVANCE CHECK USING SEMANTIC NLP
-async function checkCurrentWebsite(tabId = null) {
-
-    try {
-        const tabs = await chrome.tabs.query({
-            active: true,
-            lastFocusedWindow: true
-        });
-
-        if (tabs.length === 0) return;
-
-        const tab = tabs[0];
-
-        if (tabId !== null && tab.id !== tabId) return;
-        if (!tab.url || tab.id === undefined) return;
-
-        // Ignore Chrome internal pages
-        if (
-            !tab.url.startsWith("http://") &&
-            !tab.url.startsWith("https://")
-        ) {
-            return;
-        }
-
-        const pageKey = `${tab.id}:${tab.url}`;
-
-        if (lastTrackedPage.get(tab.id) === pageKey) return;
-
-        const result = await chrome.storage.local.get("focusSession");
-
-        if (
-            !result.focusSession ||
-            result.focusSession.status !== "active"
-        ) {
-            return;
-        }
-
-        const session = result.focusSession;
-
-        const response = await fetch(
-            `${API_BASE_URL}/api/relevance/check`,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    focus_topic: session.topic,
-                    page_title: tab.title || "",
-                    page_url: tab.url
-                })
-            }
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab && tab.id && tab.url && tab.url.startsWith("http")) {
+        evaluateRelevance(
+          tab.id,
+          tab.url,
+          tab.title,
+          topic,
+          true,
+          tabSnippets.get(tab.id) || ""
         );
+      }
 
-        if (!response.ok) {
-            throw new Error("Relevance API error: " + response.status);
-        }
+      sendResponse({ success: true, session });
+    })();
+    return true;
+  }
 
-        const apiResult = await response.json();
-        const data = apiResult.data || apiResult;
+  // Stop Focus Session
+  if (message.action === "STOP_FOCUS_SESSION") {
+    (async () => {
+      await chrome.storage.local.set({ focusSession: { status: "stopped" } });
+      chrome.alarms.clear("focusTimer");
+      lastChecked.clear();
 
-        const isRelevant = data.is_relevant;
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (tab && tab.id) {
+        chrome.tabs.sendMessage(tab.id, {
+          action: "PAGE_RELEVANT",
+          msg: "Session complete! Great work. 🌟"
+        }).catch(() => {});
+      }
 
-        if (typeof isRelevant !== "boolean") {
-            throw new Error("Invalid relevance response.");
-        }
+      sendResponse({ success: true });
+    })();
+    return true;
+  }
 
-        const updatedSession = {
-            ...session,
-            relevantVisits: session.relevantVisits || 0,
-            unrelatedVisits: session.unrelatedVisits || 0
+  // Content script finished loading and sends page snippet
+  if (message.action === "PAGE_READY" && sender.tab && sender.tab.id) {
+    (async () => {
+      if (message.snippet) {
+        tabSnippets.set(sender.tab.id, message.snippet);
+      }
+
+      const store = await chrome.storage.local.get("focusSession");
+      if (!store.focusSession || store.focusSession.status !== "active") return;
+
+      evaluateRelevance(
+        sender.tab.id,
+        sender.tab.url || message.url,
+        sender.tab.title || message.title,
+        store.focusSession.topic,
+        true,
+        message.snippet || ""
+      );
+    })();
+    return true;
+  }
+
+  // Pippo requests tab close on Strike
+  if (message.action === "CLOSE_ACTIVE_TAB" && sender.tab?.id) {
+    chrome.tabs.remove(sender.tab.id).catch(() => {});
+    lastChecked.delete(sender.tab.id);
+    tabSnippets.delete(sender.tab.id);
+    console.log(`[Pippo] Terminated distracting tab: ${sender.tab.id}`);
+    return false;
+  }
+
+  // 20-second Scroll Telemetry -> Flask ML
+  if (message.action === "SCROLL_TELEMETRY") {
+    (async () => {
+      const store = await chrome.storage.local.get("focusSession");
+      if (!store.focusSession || store.focusSession.status !== "active") return;
+
+      try {
+        const t = message.telemetry || message;
+        const payload = {
+          avg_speed: t.avg_speed ?? 0,
+          pauses: t.pauses ?? 0,
+          longest_pause: t.longest_pause ?? 0,
+          direction_changes: t.direction_changes ?? t.dir_changes ?? 0,
+          percent_scrolled: t.percent_scrolled ?? t.percent ?? 0,
+          time_on_page: t.time_on_page ?? t.time_spent ?? 20
         };
 
-        if (isRelevant) {
-            updatedSession.relevantVisits++;
-        } else {
-            updatedSession.unrelatedVisits++;
-        }
-
-        await chrome.storage.local.set({
-            focusSession: updatedSession
+        const res = await fetch(`${API_BASE}/api/telemetry/scroll`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
         });
 
-        lastTrackedPage.set(tab.id, pageKey);
+        if (res.ok) {
+          const apiResult = await res.json();
+          const ml = apiResult.data || apiResult;
+          const state = ml.state || ml.status || "Focused";
 
-        console.log("Website:", tab.title);
-        console.log("NLP Verdict:", data.verdict);
-        console.log("Is Relevant:", isRelevant);
-        console.log("Relevant Visits:", updatedSession.relevantVisits);
-        console.log("Unrelated Visits:", updatedSession.unrelatedVisits);
+          store.focusSession.scrollStatus = state;
+          await chrome.storage.local.set({ focusSession: store.focusSession });
 
-    } catch (error) {
-        console.error("AETHRA Semantic NLP Error:", error.message);
-    }
+          if (sender.tab && sender.tab.id) {
+            chrome.tabs.sendMessage(sender.tab.id, {
+              action: "SCROLL_STATE",
+              state
+            }).catch(() => {});
+          }
+        }
+      } catch (err) {
+        console.warn("Scroll Telemetry skipped (backend offline?):", err.message);
+      }
+    })();
+    return true;
+  }
+});
+
+// Tab navigation & title updates
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (!tab.active || !tab.url || !tab.url.startsWith("http")) return;
+  if (changeInfo.status === "complete" || changeInfo.title) {
+    handleTabCheck(tabId, tab.url, tab.title);
+  }
+});
+
+chrome.tabs.onActivated.addListener(async (activeInfo) => {
+  const tab = await chrome.tabs.get(activeInfo.tabId).catch(() => null);
+  if (tab && tab.url && tab.url.startsWith("http")) {
+    handleTabCheck(tab.id, tab.url, tab.title);
+  }
+});
+
+async function handleTabCheck(tabId, url, title) {
+  const store = await chrome.storage.local.get("focusSession");
+  if (!store.focusSession || store.focusSession.status !== "active") return;
+  evaluateRelevance(tabId, url, title, store.focusSession.topic, false, tabSnippets.get(tabId) || "");
 }
 
+async function evaluateRelevance(tabId, url, title, topic, force, snippet = "") {
+  const pageSignature = `${topic}|${url}|${title || ""}`;
+  if (!force && lastChecked.get(tabId) === pageSignature) return;
+  lastChecked.set(tabId, pageSignature);
 
-// DETECT TAB SWITCHING
-chrome.tabs.onActivated.addListener(() => {
-    checkCurrentWebsite();
-});
+  try {
+    const res = await fetch(`${API_BASE}/api/relevance/check`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        focus_topic: topic,
+        page_title: title || url,
+        page_url: url,
+        page_snippet: snippet
+      })
+    });
 
+    if (res.ok) {
+      const apiResult = await res.json();
+      const data = apiResult.data || apiResult;
+      const isRelevant = data.is_relevant;
 
-// DETECT PAGE LOADING
-chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+      const store = await chrome.storage.local.get("focusSession");
+      if (!store.focusSession || store.focusSession.status !== "active") return;
 
-    if (changeInfo.status === "complete" && tab.active) {
-        checkCurrentWebsite(tabId);
+      if (isRelevant === false) {
+        store.focusSession.lastRelevance = "Irrelevant ⚠️";
+        await chrome.storage.local.set({ focusSession: store.focusSession });
+
+        chrome.tabs.sendMessage(tabId, {
+          action: "PAGE_IRRELEVANT",
+          topic
+        }).catch(() => {});
+      } else if (isRelevant === true) {
+        store.focusSession.lastRelevance = "Relevant ✅";
+        await chrome.storage.local.set({ focusSession: store.focusSession });
+
+        chrome.tabs.sendMessage(tabId, {
+          action: "PAGE_RELEVANT",
+          topic
+        }).catch(() => {});
+      }
     }
-});
-
-
-// SCROLL TELEMETRY - ML BACKEND INTEGRATION
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-
-    if (message.action === "SCROLL_TELEMETRY") {
-
-        (async () => {
-            try {
-                const telemetry = message.telemetry;
-
-                if (!telemetry) {
-                    throw new Error("Scroll telemetry is missing.");
-                }
-
-                const response = await fetch(
-                    `${API_BASE_URL}/api/telemetry/scroll`,
-                    {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json"
-                        },
-                        body: JSON.stringify({
-                            avg_speed: telemetry.avg_speed,
-                            pauses: telemetry.pauses,
-                            longest_pause: telemetry.longest_pause,
-                            direction_changes: telemetry.dir_changes,
-                            percent_scrolled: telemetry.percent,
-                            time_on_page: telemetry.time_spent
-                        })
-                    }
-                );
-
-                if (!response.ok) {
-                    throw new Error("ML Backend error: " + response.status);
-                }
-
-                const result = await response.json();
-                const data = result.data || result;
-
-                console.log("AETHRA ML State:", data.state);
-                console.log(
-                    "AETHRA Recommended Action:",
-                    data.recommended_action
-                );
-
-                // Save only the classifier result locally
-                const sessionResult = await chrome.storage.local.get("focusSession");
-
-                if (
-                    sessionResult.focusSession &&
-                    sessionResult.focusSession.status === "active"
-                ) {
-                    await chrome.storage.local.set({
-                        focusSession: {
-                            ...sessionResult.focusSession,
-                            scrollStatus: data.state
-                        }
-                    });
-                }
-
-                sendResponse({
-                    success: true,
-                    data: data
-                });
-
-            } catch (error) {
-                console.error("AETHRA ML Backend Error:", error.message);
-
-                sendResponse({
-                    success: false,
-                    error: error.message
-                });
-            }
-        })();
-
-        return true;
-    }
-});
+  } catch (err) {
+    console.warn("Relevance check skipped (backend offline?):", err.message);
+  }
+}
