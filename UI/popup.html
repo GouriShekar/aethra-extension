@@ -27,9 +27,7 @@
       <span class="status-badge" id="globalStatusBadge">Ready</span>
     </header>
 
-    <!-- =====================================================================
-         1. FOCUS SESSION SETUP
-         ===================================================================== -->
+    <!-- 1. FOCUS SESSION SETUP -->
     <main id="setupView" class="view-panel active">
       <div class="panel-intro">
         <span class="panel-tag">SECTION 1</span>
@@ -37,7 +35,6 @@
         <p class="panel-desc">Configure your study session. Relevance is checked automatically by the ML engine.</p>
       </div>
 
-      <!-- Task Name (tap to select) -->
       <div class="form-group">
         <label class="field-label">
           <span>Task Name</span>
@@ -62,7 +59,6 @@
         >
       </div>
 
-      <!-- Focus Topic Input -->
       <div class="form-group">
         <label for="focusTopicInput" class="field-label">
           <span>Focus Topic</span>
@@ -81,7 +77,6 @@
         <p class="helper-text">💡 Visited URLs & page titles are automatically matched against this topic.</p>
       </div>
 
-      <!-- Study Duration Selector -->
       <div class="form-group">
         <label class="field-label">
           <span>Study Duration</span>
@@ -96,7 +91,6 @@
           <button type="button" class="dur-btn" id="customDurBtn" data-time="custom">Custom</button>
         </div>
 
-        <!-- Custom Time Input -->
         <div class="custom-duration-row" id="customDurationRow" style="display: none;">
           <span class="custom-label">Your own time</span>
           <div class="custom-input-wrap">
@@ -112,22 +106,18 @@
           </div>
         </div>
 
-        <!-- Auto-open Break Games Toggle -->
         <label class="auto-break-row" for="autoBreakToggle">
           <input type="checkbox" id="autoBreakToggle" checked>
           <span>🎮 Open break games automatically when time is up</span>
         </label>
       </div>
 
-      <!-- Start Focus Button -->
       <button id="startFocusBtn" class="btn btn-primary btn-block">
         ▶ Start Focus Session
       </button>
     </main>
 
-    <!-- =====================================================================
-         2. ACTIVE FOCUS SESSION
-         ===================================================================== -->
+    <!-- 2. ACTIVE FOCUS SESSION -->
     <main id="activeView" class="view-panel" style="display: none;">
       <div class="active-session-header">
         <div class="active-meta">
@@ -142,7 +132,6 @@
         </div>
       </div>
 
-      <!-- Countdown Timer Ring -->
       <div class="timer-card">
         <div class="timer-circle">
           <svg class="progress-ring" width="130" height="130">
@@ -156,7 +145,6 @@
         </div>
       </div>
 
-      <!-- Website Activity Statistics -->
       <section class="activity-section">
         <div class="section-title-row">
           <span class="section-title">🌐 Website Activity</span>
@@ -183,7 +171,6 @@
         </div>
       </section>
 
-      <!-- Scroll Behaviour Status -->
       <section class="scroll-section">
         <div class="section-title-row">
           <span class="section-title">📜 Scroll Behaviour Status</span>
@@ -203,7 +190,6 @@
         </div>
       </section>
 
-      <!-- Stop Session Button -->
       <div class="active-actions">
         <button id="stopSessionBtn" class="btn btn-danger btn-block">
           ⏹ Stop Session
@@ -211,9 +197,7 @@
       </div>
     </main>
 
-    <!-- =====================================================================
-         3. SESSION SUMMARY
-         ===================================================================== -->
+    <!-- 3. SESSION SUMMARY -->
     <main id="summaryView" class="view-panel" style="display: none;">
       <div class="panel-intro text-center">
         <div class="summary-success-icon" id="summaryIcon">🎉</div>
@@ -271,7 +255,7 @@
         📊 Open Analytics Dashboard
       </button>
       <button class="nav-btn secondary-nav" id="openBreaksBtn">
-        🎮 Focus Break Games (8 Games)
+        🎮 Focus Break Games (6 Games)
       </button>
     </footer>
 

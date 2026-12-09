@@ -130,64 +130,19 @@
       font-size: 11.5px;
       font-weight: 700;
       margin: 8px auto 10px auto;
-      max-width: 340px;
+      max-width: 360px;
       animation: pulseNotice 0.8s infinite alternate;
     }
     @keyframes pulseNotice { from { transform: scale(1); } to { transform: scale(1.02); } }
 
-    /* 1. STROOP */
+    /* 1. STROOP CHALLENGE */
     .word-area { background: #FAFCFA; border: 2px dashed var(--sage-accent); border-radius: 14px; padding: 20px; margin-bottom: 14px; min-height: 90px; display: flex; align-items: center; justify-content: center; }
     .stroop-text { font-size: 36px; font-weight: 900; letter-spacing: 2px; }
     .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; min-height: 90px; }
     .color-choice { padding: 10px; border: 2px solid var(--border-subtle); border-radius: 10px; background: white; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--sage-dark); transition: all 0.15s; }
     .color-choice:hover { border-color: var(--sage-primary); background: #F6F9F7; }
 
-    /* 2. MINI MAZE */
-    .maze-wrap { display: inline-block; background: var(--sage-dark); padding: 5px; border-radius: 10px; margin-bottom: 10px; max-width: 100%; overflow: auto; }
-    .maze-board { display: grid; grid-template-columns: repeat(9, 26px); grid-template-rows: repeat(9, 26px); gap: 2px; }
-    .m-cell { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 3px; font-size: 14px; }
-    .m-wall { background-color: #3F5E52; }
-    .m-path { background-color: #EBF1ED; }
-    .m-player::after { content: "🟢"; font-size: 13px; }
-    .m-goal::after { content: "🎯"; font-size: 13px; }
-    .arrow-grid { display: grid; grid-template-columns: repeat(3, 38px); gap: 6px; justify-content: center; margin-bottom: 10px; }
-    .arrow-btn { width: 38px; height: 34px; background: var(--sage-light); border: 1px solid var(--border-subtle); border-radius: 6px; font-size: 13px; font-weight: bold; color: var(--sage-dark); cursor: pointer; }
-    .arrow-btn:hover { background: var(--sage-accent); }
-
-    /* 3. SEQUENCE MEMORY */
-    .tiles-box { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 220px; margin: 0 auto 14px; }
-    .seq-box { aspect-ratio: 1; background: var(--sage-light); border: 2px solid var(--border-subtle); border-radius: 10px; cursor: pointer; transition: all 0.15s; }
-    .seq-box.lit { background: var(--sage-dark) !important; transform: scale(0.96); box-shadow: 0 0 16px rgba(63, 94, 82, 0.7); }
-
-    /* 4. FALLING SHAPES */
-    .fall-wrap { display: inline-block; max-width: 100%; border: 2px dashed var(--sage-accent); border-radius: 14px; overflow: hidden; background: #FAFCFA; margin-bottom: 10px; }
-    #fallCanvas { display: block; max-width: 100%; height: auto; cursor: pointer; touch-action: none; }
-
-    /* 5. TIC-TAC-TOE */
-    .ttt-board { display: grid; grid-template-columns: repeat(3, 76px); grid-template-rows: repeat(3, 76px); gap: 8px; justify-content: center; margin: 12px auto 14px auto; }
-    .ttt-cell {
-      width: 76px;
-      height: 76px;
-      background: #FFFFFF;
-      border: 2.5px solid var(--border-subtle);
-      border-radius: 12px;
-      font-size: 32px;
-      font-weight: 800;
-      color: var(--sage-dark);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.15s ease;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
-    }
-    .ttt-cell:hover:not(.taken) { background: #F3F7F5; border-color: var(--sage-primary); transform: scale(1.02); }
-    .ttt-cell.x-cell { color: #2E7D32; background: #E8F5E9; border-color: #A5D6A7; }
-    .ttt-cell.o-cell { color: #C62828; background: #FFEBEE; border-color: #FFCDD2; }
-    .ttt-cell.win-cell { background: #C8E6C9 !important; border-color: #2E7D32 !important; animation: pulseWin 0.6s infinite alternate; }
-    @keyframes pulseWin { from { transform: scale(1); } to { transform: scale(1.06); } }
-
-    /* 6. MEMORY MATCH */
+    /* 2. MEMORY MATCH */
     .mem-grid { display: grid; grid-template-columns: repeat(4, 68px); gap: 10px; justify-content: center; margin: 12px auto 14px auto; }
     .mem-card {
       width: 68px;
@@ -201,23 +156,174 @@
       font-size: 26px;
       cursor: pointer;
       user-select: none;
-      transition: all 0.25s ease;
+      transition: all 0.2s ease;
       box-shadow: 0 2px 6px rgba(0,0,0,0.03);
     }
     .mem-card.flipped { background: #FFFFFF; border-color: var(--sage-primary); }
     .mem-card.matched { background: #E8F5E9; border-color: #2E7D32; cursor: default; transform: scale(0.96); opacity: 0.9; }
 
-    /* 7. CONNECT THE DOTS (ANIMALS) */
-    .dots-canvas-wrap { position: relative; display: inline-block; margin: 8px auto 12px auto; background: #FAFCFA; border: 2px dashed var(--sage-accent); border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.03); }
-    #dotsCanvas { display: block; border-radius: 12px; cursor: crosshair; max-width: 100%; height: auto; }
+    /* 3. SPOT THE DIFFERENCE */
+    .spot-pair {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 8px auto 12px auto;
+    }
+    .spot-card {
+      background: #FAFCFA;
+      border: 2px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 6px;
+    }
+    .spot-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #5F7D71;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .spot-canvas {
+      display: block;
+      border-radius: 8px;
+      cursor: crosshair;
+      max-width: 100%;
+      height: auto;
+    }
 
-    /* 8. FLOW ART */
-    .flow-canvas-wrap { position: relative; display: inline-block; margin: 6px auto 12px auto; background: #111A16; border: 2px solid #2C423A; border-radius: 16px; box-shadow: 0 6px 20px rgba(17, 26, 22, 0.25); overflow: hidden; max-width: 100%; }
-    #flowCanvas { display: block; cursor: crosshair; touch-action: none; max-width: 100%; height: auto; }
-    .palette-btn-group { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
-    .btn-palette { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--border-subtle); background: #FFFFFF; color: var(--sage-dark); font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 4px; }
-    .btn-palette:hover { border-color: var(--sage-primary); background: #F3F7F5; }
-    .btn-palette.active { background: var(--sage-primary); color: #FFFFFF; border-color: var(--sage-dark); box-shadow: 0 2px 8px rgba(135, 169, 156, 0.3); }
+    /* 4. SEQUENCE RECALL */
+    .recall-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 270px;
+      margin: 12px auto 16px auto;
+    }
+    .recall-pad {
+      aspect-ratio: 1;
+      border-radius: 14px;
+      border: 3px solid rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      opacity: 0.52;
+      transition: transform 0.12s ease, opacity 0.12s ease, box-shadow 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: rgba(255, 255, 255, 0.9);
+      user-select: none;
+    }
+    .recall-pad:hover { opacity: 0.72; }
+    .recall-pad.lit {
+      opacity: 1 !important;
+      transform: scale(0.95);
+      box-shadow: 0 0 20px currentColor;
+      border-color: #FFFFFF;
+    }
+
+    /* 5. NUMBER HUNT */
+    .hunt-grid {
+      display: grid;
+      gap: 6px;
+      justify-content: center;
+      margin: 10px auto 14px auto;
+      max-width: 340px;
+    }
+    .hunt-cell {
+      aspect-ratio: 1;
+      min-width: 42px;
+      background: #FFFFFF;
+      border: 2px solid var(--border-subtle);
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--sage-dark);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+    .hunt-cell:hover:not(.found) { border-color: var(--sage-primary); background: #F3F7F5; transform: scale(1.03); }
+    .hunt-cell.found { background: #E8F5E9; border-color: #A5D6A7; color: #2E7D32; opacity: 0.55; cursor: default; transform: scale(0.95); }
+    .hunt-cell.wrong { background: #FFEBEE; border-color: #E57373; color: #C62828; }
+
+    /* 6. SHAPE BUILDER */
+    .builder-arenas {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin: 8px auto 12px auto;
+    }
+    .builder-box {
+      background: #FAFCFA;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .builder-box-title {
+      font-size: 11px;
+      font-weight: 800;
+      color: #5F7D71;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 8px;
+    }
+    .shape-grid {
+      display: grid;
+      gap: 6px;
+      justify-content: center;
+    }
+    .shape-slot {
+      width: 44px;
+      height: 44px;
+      background: #FFFFFF;
+      border: 2px dashed #C7D8CF;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.14s ease;
+    }
+    .shape-slot.interactive { cursor: pointer; }
+    .shape-slot.interactive:hover { border-color: var(--sage-primary); background: #F4F8F6; }
+    .shape-slot.filled { border-style: solid; border-color: #B8D0C5; }
+    .shape-slot.correct-slot { border-color: #2E7D32; background: #E8F5E9; }
+
+    .shape-tray-wrap {
+      background: #F4F8F6;
+      border: 1.5px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 10px;
+      margin: 0 auto 12px auto;
+      max-width: 440px;
+    }
+    .shape-tray {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-height: 46px;
+      align-items: center;
+    }
+    .tray-piece {
+      width: 44px;
+      height: 44px;
+      background: #FFFFFF;
+      border: 2px solid var(--border-subtle);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .tray-piece:hover { border-color: var(--sage-primary); transform: translateY(-2px); }
+    .tray-piece.selected { border-color: #2E7D32; background: #E8F5E9; box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.2); transform: scale(1.06); }
 
     .btn-action { padding: 9px 16px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; border: none; background: var(--sage-primary); color: white; transition: background 0.15s ease; }
     .btn-action:hover { background: var(--sage-dark); }
@@ -247,7 +353,7 @@
       </svg>
       <h1>AETHRA Cognitive Breaks</h1>
     </div>
-    <span class="badge">8 Attention Reset Games</span>
+    <span class="badge">6 Attention Reset Games</span>
 
     <!-- VIEW 1: GAME SELECTION -->
     <div id="homeView" class="view-panel active">
@@ -266,58 +372,42 @@
 
         <div class="game-hub-card">
           <div>
-            <div class="card-top"><div class="game-icon-box">🧭</div><h3>Mini Maze</h3></div>
-            <p>Clear 4 growing mazes, collect stars, and find keys to unlock doors.</p>
-          </div>
-          <button class="btn-play" id="launchMaze">▶ Play Maze</button>
-        </div>
-
-        <div class="game-hub-card">
-          <div>
-            <div class="card-top"><div class="game-icon-box">🔢</div><h3>Sequence Memory</h3></div>
-            <p>Memorize and repeat flashing tile patterns to exercise working memory.</p>
-          </div>
-          <button class="btn-play" id="launchSeq">▶ Play Sequence</button>
-        </div>
-
-        <div class="game-hub-card">
-          <div>
-            <div class="card-top"><div class="game-icon-box">🔵</div><h3>Falling Shapes</h3></div>
-            <p>Shapes rain down. Tap only the green circle and ignore the rest to train impulse control.</p>
-          </div>
-          <button class="btn-play" id="launchGNG">▶ Play Shapes</button>
-        </div>
-
-        <div class="game-hub-card">
-          <div>
-            <div class="card-top"><div class="game-icon-box">❌⭕</div><h3>Tic-Tac-Toe</h3></div>
-            <p>Play continuous rounds against computer AI with auto-round advancement.</p>
-          </div>
-          <button class="btn-play" id="launchTTT">▶ Play Tic-Tac-Toe</button>
-        </div>
-
-        <div class="game-hub-card">
-          <div>
             <div class="card-top"><div class="game-icon-box">🃏</div><h3>Memory Match</h3></div>
-            <p>Flip cards to find pairs and auto-advance through multiple puzzle levels.</p>
+            <p>Flip cards to find matching pairs and auto-advance through 3 puzzle levels.</p>
           </div>
           <button class="btn-play" id="launchMemory">▶ Play Memory Match</button>
         </div>
 
         <div class="game-hub-card">
           <div>
-            <div class="card-top"><div class="game-icon-box">🐾</div><h3>Connect Dots</h3></div>
-            <p>Connect numbered dots to reveal 7 cute cartoon animals like a cat, dog and elephant.</p>
+            <div class="card-top"><div class="game-icon-box">🔍</div><h3>Spot the Difference</h3></div>
+            <p>Identify subtle differences between two similar pictures across 4 levels.</p>
           </div>
-          <button class="btn-play" id="launchDots">▶ Play Connect Dots</button>
+          <button class="btn-play" id="launchSpot">▶ Play Spot Difference</button>
         </div>
 
         <div class="game-hub-card">
           <div>
-            <div class="card-top"><div class="game-icon-box">✨</div><h3>Flow Art</h3></div>
-            <p>Paint with mouse movements to create glowing colorful light trails and soothing kinetic art.</p>
+            <div class="card-top"><div class="game-icon-box">💡</div><h3>Sequence Recall</h3></div>
+            <p>Observe a sequence of glowing lights and colours and repeat it in the exact order.</p>
           </div>
-          <button class="btn-play" id="launchFlow">▶ Play Flow Art</button>
+          <button class="btn-play" id="launchSeq">▶ Play Sequence Recall</button>
+        </div>
+
+        <div class="game-hub-card">
+          <div>
+            <div class="card-top"><div class="game-icon-box">🔢</div><h3>Number Hunt</h3></div>
+            <p>Find numbers in ascending order from a random grid to build sustained focus.</p>
+          </div>
+          <button class="btn-play" id="launchHunt">▶ Play Number Hunt</button>
+        </div>
+
+        <div class="game-hub-card">
+          <div>
+            <div class="card-top"><div class="game-icon-box">🧩</div><h3>Shape Builder</h3></div>
+            <p>Arrange scattered shapes to recreate the target pattern and train spatial reasoning.</p>
+          </div>
+          <button class="btn-play" id="launchShape">▶ Play Shape Builder</button>
         </div>
       </div>
 
@@ -333,7 +423,7 @@
         <h2 id="currentGameTitle">🎨 Stroop Challenge</h2>
       </div>
 
-      <!-- GAME 1: STROOP -->
+      <!-- GAME 1: STROOP CHALLENGE -->
       <div id="game1" class="game-panel">
         <div class="score-bar">
           <span>Score: <strong id="sScore">0</strong></span>
@@ -346,78 +436,8 @@
         <button class="btn-action" id="sRestartBtn">🔄 Restart Stroop</button>
       </div>
 
-      <!-- GAME 2: MINI MAZE -->
+      <!-- GAME 2: MEMORY MATCH -->
       <div id="game2" class="game-panel">
-        <div class="score-bar">
-          <span>Moves: <strong id="mMoves">0</strong></span>
-          <span>Level: <strong id="mLevel">1 / 4</strong></span>
-          <span id="mStatus">Use Arrows or Keys</span>
-        </div>
-        <div class="maze-wrap"><div class="maze-board" id="mBoard"></div></div>
-        <div class="arrow-grid">
-          <div></div><button class="arrow-btn" id="mUp">▲</button><div></div>
-          <button class="arrow-btn" id="mLeft">◀</button><button class="arrow-btn" id="mDown">▼</button><button class="arrow-btn" id="mRight">▶</button>
-        </div>
-        <button class="btn-action" id="mRestartBtn">🔄 Restart Maze</button>
-      </div>
-
-      <!-- GAME 3: SEQUENCE MEMORY -->
-      <div id="game3" class="game-panel">
-        <div class="score-bar">
-          <span>Score: <strong id="qScore">0</strong></span>
-          <span>Length: <strong id="qLen">1</strong></span>
-          <span id="qStatus">Click Start</span>
-        </div>
-        <div class="tiles-box" id="qGrid">
-          <div class="seq-box" data-id="0"></div><div class="seq-box" data-id="1"></div><div class="seq-box" data-id="2"></div>
-          <div class="seq-box" data-id="3"></div><div class="seq-box" data-id="4"></div><div class="seq-box" data-id="5"></div>
-          <div class="seq-box" data-id="6"></div><div class="seq-box" data-id="7"></div><div class="seq-box" data-id="8"></div>
-        </div>
-        <button class="btn-action" id="qBtn">▶ Start Sequence</button>
-      </div>
-
-      <!-- GAME 4: FALLING SHAPES -->
-      <div id="game4" class="game-panel">
-        <div class="score-bar">
-          <span>Score: <strong id="fScore">0</strong></span>
-          <span>Time: <strong id="fTime">60s</strong></span>
-          <span>Mistakes: <strong id="fMiss">0</strong></span>
-        </div>
-        <p style="font-size:11px; color:#5F7D71; margin-bottom:8px;">Click ONLY the <b>green circle</b> 🟢. Ignore every other shape. Clicking a <b>red</b> shape costs 1 point!</p>
-        <div class="fall-wrap"><canvas id="fallCanvas" width="460" height="300"></canvas></div>
-        <div id="fMsg" style="font-size:12px; font-weight:700; margin-bottom:8px; min-height:16px;">Click Start to Begin</div>
-        <button class="btn-action" id="fBtn">▶ Start Challenge</button>
-      </div>
-
-      <!-- GAME 5: TIC-TAC-TOE -->
-      <div id="game5" class="game-panel">
-        <div class="score-bar">
-          <span>Round: <strong id="tttRound">1</strong></span>
-          <span>You (X): <strong id="tttUserScore">0</strong></span>
-          <span>AI (O): <strong id="tttAiScore">0</strong></span>
-          <span>Draws: <strong id="tttDrawScore">0</strong></span>
-        </div>
-        <p style="font-size:12px; color:#5F7D71; margin-bottom:4px;" id="tttStatus">Your turn! Place an <b>X</b>.</p>
-        <div class="auto-notice" id="tttAutoNotice">⚡ Next round starting automatically in 1.5s...</div>
-        <div class="ttt-board" id="tttBoard">
-          <div class="ttt-cell" data-idx="0"></div>
-          <div class="ttt-cell" data-idx="1"></div>
-          <div class="ttt-cell" data-idx="2"></div>
-          <div class="ttt-cell" data-idx="3"></div>
-          <div class="ttt-cell" data-idx="4"></div>
-          <div class="ttt-cell" data-idx="5"></div>
-          <div class="ttt-cell" data-idx="6"></div>
-          <div class="ttt-cell" data-idx="7"></div>
-          <div class="ttt-cell" data-idx="8"></div>
-        </div>
-        <div style="display:flex; justify-content:center; gap:8px;">
-          <button class="btn-action" id="tttRestartBtn">▶ Next Round</button>
-          <button class="btn-action btn-secondary" id="tttResetMatchBtn">🔄 Reset Scores</button>
-        </div>
-      </div>
-
-      <!-- GAME 6: MEMORY MATCH -->
-      <div id="game6" class="game-panel">
         <div class="score-bar">
           <span>Level: <strong id="memLevel">1 / 3</strong></span>
           <span>Pairs: <strong id="memPairs">0 / 6</strong></span>
@@ -429,47 +449,96 @@
         <button class="btn-action" id="memRestartBtn">🔄 Restart Match</button>
       </div>
 
-      <!-- GAME 7: CONNECT THE DOTS (ANIMALS) -->
-      <div id="game7" class="game-panel">
+      <!-- GAME 3: SPOT THE DIFFERENCE -->
+      <div id="game3" class="game-panel">
         <div class="score-bar">
-          <span>Picture <strong id="dotsPicNum">1/7</strong>: <strong id="dotsShapeTitle">🐱 Cat</strong></span>
-          <span>Next Dot: <strong id="dotsNextNum">1</strong> / <span id="dotsTotalNum">12</span></span>
-          <span id="dotsStatus">Click dot 1 to start</span>
+          <span>Level: <strong id="spotLevel">1 / 4</strong></span>
+          <span>Scene: <strong id="spotTitle">Sunny Garden</strong></span>
+          <span>Found: <strong id="spotFound">0 / 4</strong></span>
+          <span>Misses: <strong id="spotMiss">0</strong></span>
         </div>
-        <div class="auto-notice" id="dotsAutoNotice">🎉 Picture Complete! Next animal loading...</div>
-        <div class="dots-canvas-wrap">
-          <canvas id="dotsCanvas" width="340" height="280"></canvas>
+        <p style="font-size:11px; color:#5F7D71; margin-bottom:6px;" id="spotMsg">Click the differences on either picture!</p>
+        <div class="auto-notice" id="spotAutoNotice">🎉 All differences found! Next level loading...</div>
+        <div class="spot-pair">
+          <div class="spot-card">
+            <div class="spot-label">Picture A</div>
+            <canvas class="spot-canvas" id="spotCanvasA" width="240" height="210"></canvas>
+          </div>
+          <div class="spot-card">
+            <div class="spot-label">Picture B</div>
+            <canvas class="spot-canvas" id="spotCanvasB" width="240" height="210"></canvas>
+          </div>
         </div>
         <div style="display:flex; justify-content:center; gap:8px;">
-          <button class="btn-action btn-secondary" id="dotsPrevPicBtn">◀ Prev</button>
-          <button class="btn-action" id="dotsRestartBtn">🔄 Reset</button>
-          <button class="btn-action" id="dotsNextPicBtn">Next ▶</button>
+          <button class="btn-action" id="spotRestartBtn">🔄 Restart Level</button>
+          <button class="btn-action btn-secondary" id="spotNextBtn">Next Level ▶</button>
         </div>
       </div>
 
-      <!-- GAME 8: FLOW ART -->
-      <div id="game8" class="game-panel">
+      <!-- GAME 4: SEQUENCE RECALL -->
+      <div id="game4" class="game-panel">
         <div class="score-bar">
-          <span>Theme: <strong id="flowThemeName">🌈 Rainbow Prism</strong></span>
-          <span>Particles: <strong id="flowParticleCount">0</strong></span>
-          <span>Movement: <strong id="flowMoveStatus">Move mouse to paint</strong></span>
+          <span>Score: <strong id="qScore">0</strong></span>
+          <span>Length: <strong id="qLen">1</strong></span>
+          <span>Best: <strong id="qBest">0</strong></span>
+          <span id="qStatus">Click Start</span>
+        </div>
+        <p style="font-size:11px; color:#5F7D71; margin-bottom:6px;">Watch the sequence of colored lights, then click them back in the same order.</p>
+        <div class="recall-grid" id="qGrid">
+          <div class="recall-pad" data-id="0" style="background:#EF5350; color:#EF5350;">●</div>
+          <div class="recall-pad" data-id="1" style="background:#42A5F5; color:#42A5F5;">▲</div>
+          <div class="recall-pad" data-id="2" style="background:#66BB6A; color:#66BB6A;">■</div>
+          <div class="recall-pad" data-id="3" style="background:#FFCA28; color:#FFCA28;">★</div>
+          <div class="recall-pad" data-id="4" style="background:#AB47BC; color:#AB47BC;">◆</div>
+          <div class="recall-pad" data-id="5" style="background:#26C6DA; color:#26C6DA;">✦</div>
+        </div>
+        <button class="btn-action" id="qBtn">▶ Start Sequence</button>
+      </div>
+
+      <!-- GAME 5: NUMBER HUNT -->
+      <div id="game5" class="game-panel">
+        <div class="score-bar">
+          <span>Level: <strong id="huntLevel">1 / 3</strong></span>
+          <span>Find Next: <strong id="huntNext">1</strong> / <span id="huntTotal">16</span></span>
+          <span>Time: <strong id="huntTime">0.0s</strong></span>
+          <span>Mistakes: <strong id="huntMiss">0</strong></span>
+        </div>
+        <p style="font-size:11px; color:#5F7D71; margin-bottom:6px;" id="huntMsg">Click numbers in order starting from <b>1</b>!</p>
+        <div class="auto-notice" id="huntAutoNotice">🎉 Grid Complete! Next level loading...</div>
+        <div class="hunt-grid" id="huntGrid"></div>
+        <button class="btn-action" id="huntRestartBtn">🔄 Restart Hunt</button>
+      </div>
+
+      <!-- GAME 6: SHAPE BUILDER -->
+      <div id="game6" class="game-panel">
+        <div class="score-bar">
+          <span>Level: <strong id="shapeLevel">1 / 4</strong></span>
+          <span>Pattern: <strong id="shapeName">Garden Cross</strong></span>
+          <span>Matched: <strong id="shapeMatch">0 / 5</strong></span>
+          <span>Moves: <strong id="shapeMoves">0</strong></span>
+        </div>
+        <p style="font-size:11px; color:#5F7D71; margin-bottom:6px;" id="shapeMsg">Select a scattered shape below (or drag it) to place it onto <b>Your Board</b> to match the Target Pattern!</p>
+        <div class="auto-notice" id="shapeAutoNotice">🎉 Pattern Built! Next puzzle loading...</div>
+
+        <div class="builder-arenas">
+          <div class="builder-box">
+            <div class="builder-box-title">🎯 Target Pattern</div>
+            <div class="shape-grid" id="shapeTargetGrid"></div>
+          </div>
+          <div class="builder-box">
+            <div class="builder-box-title">🧩 Your Board</div>
+            <div class="shape-grid" id="shapeUserGrid"></div>
+          </div>
         </div>
 
-        <div class="palette-btn-group">
-          <button class="btn-palette active" data-theme="rainbow">🌈 Rainbow</button>
-          <button class="btn-palette" data-theme="neon">🌌 Neon Glow</button>
-          <button class="btn-palette" data-theme="aurora">❄️ Aurora Borealis</button>
-          <button class="btn-palette" data-theme="sunset">🌅 Sunset Flame</button>
-          <button class="btn-palette" data-theme="sage">🌿 Sage Zen</button>
+        <div class="shape-tray-wrap">
+          <div class="builder-box-title" style="margin-bottom:6px;">Scattered Shapes (Click to pick, click a placed tile to remove)</div>
+          <div class="shape-tray" id="shapeTray"></div>
         </div>
 
-        <div class="flow-canvas-wrap">
-          <canvas id="flowCanvas" width="460" height="280"></canvas>
-        </div>
-
-        <div style="display:flex; justify-content:center; gap:8px; margin-top:4px;">
-          <button class="btn-action" id="flowClearBtn">🧹 Clear Canvas</button>
-          <button class="btn-action btn-secondary" id="flowBurstBtn">✨ Light Spark Burst</button>
+        <div style="display:flex; justify-content:center; gap:8px;">
+          <button class="btn-action" id="shapeRestartBtn">🔄 Reset Puzzle</button>
+          <button class="btn-action btn-secondary" id="shapeNextBtn">Next Pattern ▶</button>
         </div>
       </div>
 
