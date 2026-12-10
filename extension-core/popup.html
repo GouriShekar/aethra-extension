@@ -1,128 +1,252 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="utf-8">
-  <style>
-    body {
-      width: 300px;
-      padding: 16px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #F4FBF7;
-      color: #1F2937;
-      margin: 0;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 12px;
-    }
-    h3 {
-      margin: 0;
-      color: #065F46;
-      font-size: 16px;
-    }
-    .badge {
-      font-size: 11px;
-      padding: 2px 8px;
-      border-radius: 12px;
-      background: #E5E7EB;
-      color: #4B5563;
-      font-weight: 600;
-    }
-    label {
-      font-size: 12px;
-      font-weight: 600;
-      color: #374151;
-      display: block;
-      margin-top: 8px;
-      margin-bottom: 4px;
-    }
-    input[type="text"], input[type="number"] {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 7px 10px;
-      border: 1px solid #D1D5DB;
-      border-radius: 6px;
-      font-size: 13px;
-      background: #FFFFFF;
-    }
-    .toggle {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 10px;
-    }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      margin-top: 14px;
-    }
-    button {
-      flex: 1;
-      padding: 10px;
-      border: none;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    #startBtn { background: #10B981; color: white; }
-    #startBtn:hover { background: #059669; }
-    #stopBtn { background: #EF4444; color: white; display: none; }
-    #stopBtn:hover { background: #DC2626; }
-    .dashboard {
-      margin-top: 12px;
-      padding: 10px;
-      background: #FFFFFF;
-      border: 1px solid #D1FAE5;
-      border-radius: 8px;
-      font-size: 12px;
-    }
-    .dash-row {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 5px;
-    }
-    .dash-val { font-weight: 600; color: #065F46; }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AETHRA - Intelligent Focus Companion</title>
+  <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="header">
-    <h3>🌱 AETHRA & Pippo 🐥</h3>
-    <span class="badge" id="stateBadge">Idle</span>
+  <div class="popup-container">
+
+    <!-- Header -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="16" cy="16" r="14" stroke="#3F5E52" stroke-width="2.2" fill="#B8D0C5" fill-opacity="0.4"/>
+            <path d="M16 7L23 24H19.2L17.7 20H14.3L12.8 24H9L16 7Z" fill="#3F5E52"/>
+            <circle cx="16" cy="14" r="2" fill="#EBF1ED"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">AETHRA</h1>
+          <p class="brand-subtitle">Adaptive Attention System</p>
+        </div>
+      </div>
+      <span class="status-badge" id="globalStatusBadge">Ready</span>
+    </header>
+
+    <!-- 1. FOCUS SESSION SETUP -->
+    <main id="setupView" class="view-panel active">
+      <div class="form-group">
+        <label class="field-label"><span>Task</span></label>
+        <div class="task-chips" id="taskChips">
+          <button type="button" class="task-chip active" data-task="Reading">📖 Reading</button>
+          <button type="button" class="task-chip" data-task="Researching">🔬 Researching</button>
+          <button type="button" class="task-chip" data-task="Writing">✍️ Writing</button>
+          <button type="button" class="task-chip" data-task="Assignment">📝 Assignment</button>
+          <button type="button" class="task-chip" data-task="Revising">🧠 Revising</button>
+          <button type="button" class="task-chip" data-task="__other">✏️ Custom</button>
+        </div>
+        <input type="text" id="taskNameInput" class="text-input task-other-input" placeholder="Enter your task..." value="Reading" style="display: none;">
+      </div>
+
+      <div class="form-group">
+        <label for="focusTopicInput" class="field-label"><span>Focus Topic</span></label>
+        <div class="input-with-badge">
+          <input type="text" id="focusTopicInput" class="text-input" placeholder="e.g. Operating Systems, Python, Biology" value="">
+          <span class="ml-chip">AI NLP</span>
+        </div>
+        <p id="setupError" style="display:none; color:#C62828; font-size:11.5px; font-weight:600;"></p>
+      </div>
+
+      <div class="form-group">
+        <label class="field-label">
+          <span>Session Duration</span>
+          <span class="field-hint" id="durationHint">25 minutes</span>
+        </label>
+        <div class="duration-selector" id="durationSelector">
+          <button type="button" class="dur-btn" data-time="15">15m</button>
+          <button type="button" class="dur-btn active" data-time="25">25m</button>
+          <button type="button" class="dur-btn" data-time="30">30m</button>
+          <button type="button" class="dur-btn" data-time="45">45m</button>
+          <button type="button" class="dur-btn" data-time="60">60m</button>
+          <button type="button" class="dur-btn" id="customDurBtn" data-time="custom">Custom</button>
+        </div>
+
+        <div class="custom-duration-row" id="customDurationRow" style="display: none;">
+          <span class="custom-label">Custom session time</span>
+          <div class="custom-input-wrap">
+            <input type="number" id="customMinutesInput" class="custom-minutes-input" min="1" max="180" value="20">
+            <span class="custom-unit">min</span>
+          </div>
+        </div>
+
+        <label class="auto-break-row" for="autoBreakToggle">
+          <input type="checkbox" id="autoBreakToggle" checked>
+          <span>🎮 Auto-start break games periodically</span>
+        </label>
+
+        <div class="custom-duration-row" id="breakIntervalRow">
+          <span class="custom-label">Start break games after</span>
+          <div class="custom-input-wrap">
+            <input type="number" id="breakIntervalInput" class="custom-minutes-input" min="1" max="120" value="5">
+            <span class="custom-unit">min</span>
+          </div>
+        </div>
+
+        <label class="auto-break-row" for="pippoToggle">
+          <input type="checkbox" id="pippoToggle" checked>
+          <span>🐥 Enable Pippo focus mascot</span>
+        </label>
+      </div>
+
+      <button id="startFocusBtn" class="btn btn-primary btn-block">▶ Start Focus Session</button>
+    </main>
+
+    <!-- 2. ACTIVE FOCUS SESSION -->
+    <main id="activeView" class="view-panel" style="display: none;">
+      <div class="active-session-header">
+        <div class="active-meta">
+          <div class="active-label">ACTIVE TASK</div>
+          <div class="active-task-name" id="activeTaskDisplay">Reading</div>
+          <div class="topic-tag-wrap">
+            <span class="topic-badge">📚 <strong id="activeTopicDisplay">-</strong></span>
+            <span class="live-status-pill"><span class="pulse-dot"></span> Active</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="timer-card">
+        <div class="timer-circle">
+          <svg class="progress-ring" width="130" height="130">
+            <circle class="progress-ring-bg" stroke="#EBF1ED" stroke-width="8" fill="transparent" r="54" cx="65" cy="65" />
+            <circle id="timerRing" class="progress-ring-indicator" stroke="#6E9887" stroke-width="8" stroke-linecap="round" fill="transparent" r="54" cx="65" cy="65" />
+          </svg>
+          <div class="timer-content">
+            <div class="timer-time" id="timerDisplay">25:00</div>
+            <div class="timer-label">Remaining</div>
+          </div>
+        </div>
+        <div id="nextBreakDisplay" style="margin-top:8px; font-size:11.5px; font-weight:700; color:#3F5E52; background:#EEF4F0; padding:4px 10px; border-radius:999px;">
+          🎮 Next break in 05:00
+        </div>
+      </div>
+
+      <section class="activity-section">
+        <div class="section-title-row"><span class="section-title">🌐 Website Activity</span></div>
+        <div class="stats-grid">
+          <div class="stat-card stat-relevant">
+            <div class="stat-icon">✓</div>
+            <div class="stat-body">
+              <div class="stat-value" id="relevantCount">0</div>
+              <div class="stat-title">Relevant</div>
+            </div>
+          </div>
+          <div class="stat-card stat-unrelated">
+            <div class="stat-icon">✕</div>
+            <div class="stat-body">
+              <div class="stat-value" id="unrelatedCount">0</div>
+              <div class="stat-title">Unrelated</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="scroll-section">
+        <div class="section-title-row"><span class="section-title">📜 Scroll Behaviour</span></div>
+        <div class="scroll-status-card" id="scrollStatusCard">
+          <div class="scroll-icon-wrap"><span id="scrollIcon">🟢</span></div>
+          <div class="scroll-info">
+            <div class="scroll-state-row">
+              <span class="scroll-state-badge focused" id="scrollBadge">Focused</span>
+              <span class="scroll-confidence" id="scrollConfidence">-</span>
+            </div>
+            <p class="scroll-desc" id="scrollDesc">Tracking reading pace...</p>
+          </div>
+        </div>
+      </section>
+
+      <label class="auto-break-row" for="pippoActiveToggle" style="background:#FFF; padding:8px 12px; border-radius:10px; border:1px solid #D5E3DC;">
+        <input type="checkbox" id="pippoActiveToggle" checked>
+        <span>🐥 Show Pippo mascot on pages</span>
+      </label>
+
+      <div class="active-actions">
+        <button id="stopSessionBtn" class="btn btn-danger btn-block">⏹ Stop Session</button>
+      </div>
+    </main>
+
+    <!-- 3. SESSION SUMMARY -->
+    <main id="summaryView" class="view-panel" style="display: none;">
+      <div class="panel-intro text-center">
+        <div class="summary-success-icon" id="summaryIcon">🎉</div>
+        <h2 class="panel-heading" id="summaryHeading">Session Ended</h2>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-row"><span class="summary-label">📝 Task</span><span class="summary-val text-bold" id="sumTaskName">-</span></div>
+        <div class="summary-row"><span class="summary-label">🎯 Topic</span><span class="summary-val badge-val" id="sumTopic">-</span></div>
+        <div class="summary-row"><span class="summary-label">⏱️ Duration</span><span class="summary-val" id="sumDuration">-</span></div>
+        <div class="summary-row"><span class="summary-label">✅ Relevant Sites</span><span class="summary-val tag-success" id="sumRelevant">0</span></div>
+        <div class="summary-row"><span class="summary-label">⚠️ Unrelated Sites</span><span class="summary-val tag-warning" id="sumUnrelated">0</span></div>
+        <div class="summary-row"><span class="summary-label">🧠 Scroll State</span><span class="summary-val" id="sumScroll">-</span></div>
+        <div class="summary-row highlight-row"><span class="summary-label">📌 Status</span><span class="summary-val status-pill-completed" id="sumStatus">Completed</span></div>
+      </div>
+
+      <div class="summary-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button id="newSessionBtn" class="btn btn-primary">🔄 New Session</button>
+        <button id="resetStatsBtn" class="btn" style="background:#FFFFFF; color:#C62828; border:1.5px solid #F3C6C6;">🗑️ Reset</button>
+      </div>
+    </main>
+
+    <!-- 4. READING CUSTOMISER VIEW -->
+    <main id="customiserView" class="view-panel" style="display: none;">
+      <div class="form-group" style="flex-direction:row; justify-content:space-between; align-items:center;">
+        <span style="font-size:14px; font-weight:800; color:#2F4B40;">🎨 Reading Customiser</span>
+        <button type="button" id="closeCustomiserBtn" class="nav-btn" style="padding:5px 10px;">← Back</button>
+      </div>
+
+      <div class="form-group">
+        <label class="auto-break-row" for="customiserEnabled" style="padding-top:0;">
+          <input type="checkbox" id="customiserEnabled" checked>
+          <span style="font-weight:700; color:#2F4B40;">Enable page customiser</span>
+        </label>
+
+        <label class="field-label">
+          <span>Font size</span>
+          <span class="field-hint"><span id="fontSizeVal">18</span>px</span>
+        </label>
+        <input type="range" id="fontSize" class="range-slider" min="12" max="32" value="18">
+
+        <label class="field-label">
+          <span>Line spacing</span>
+          <span class="field-hint" id="lineHeightVal">1.6</span>
+        </label>
+        <input type="range" id="lineHeight" class="range-slider" min="1" max="2.5" step="0.1" value="1.6">
+
+        <label class="field-label">
+          <span>Letter spacing</span>
+          <span class="field-hint"><span id="letterSpacingVal">0</span>px</span>
+        </label>
+        <input type="range" id="letterSpacing" class="range-slider" min="0" max="5" step="0.5" value="0">
+
+        <div class="color-grid" style="margin-top:4px;">
+          <label class="color-box">
+            <span>Background</span>
+            <input type="color" id="bgColor" value="#ffffff">
+          </label>
+          <label class="color-box">
+            <span>Text</span>
+            <input type="color" id="textColor" value="#000000">
+          </label>
+        </div>
+      </div>
+
+      <button type="button" id="resetCustomiserBtn" class="btn btn-block" style="background:#FFFFFF; color:#2F4B40; border:1.5px solid #D5E3DC;">
+        ↺ Reset to Default
+      </button>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-actions">
+      <button class="nav-btn highlight" id="openDashboardBtn">📊 Analytics</button>
+      <button class="nav-btn secondary-nav" id="openBreaksBtn">🎮 Breaks</button>
+      <button class="nav-btn secondary-nav" id="openCustomiserBtn">🎨 Customise</button>
+    </footer>
+
   </div>
-
-  <div id="sessionForm">
-    <label>Focus Topic</label>
-    <input type="text" id="topic" value="Machine Learning">
-
-    <label>Task Goal</label>
-    <input type="text" id="task" value="Literature Review">
-
-    <label>Duration (Minutes)</label>
-    <input type="number" id="duration" value="25" min="1" max="120">
-  </div>
-
-  <label>Pippo Patience (Seconds before strike)</label>
-  <input type="number" id="strikeTime" value="30" min="10" max="300">
-
-  <div class="toggle">
-    <label for="mercifulMode" style="margin:0;">Merciful Mode (Warn only):</label>
-    <input type="checkbox" id="mercifulMode">
-  </div>
-
-  <div class="btn-row">
-    <button id="startBtn">Start Focus Session</button>
-    <button id="stopBtn">Stop Session</button>
-  </div>
-
-  <div class="dashboard" id="dashboard" style="display: none;">
-    <div class="dash-row"><span>Topic:</span><span class="dash-val" id="dispTopic">-</span></div>
-    <div class="dash-row"><span>Current Page:</span><span class="dash-val" id="dispRelevance">Checking...</span></div>
-    <div class="dash-row"><span>Scroll State:</span><span class="dash-val" id="dispScroll">Analyzing...</span></div>
-  </div>
-
   <script src="popup.js"></script>
 </body>
 </html>

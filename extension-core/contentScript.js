@@ -1,30 +1,14 @@
-// AETHRA Content Script: Scroll Telemetry + Cute Pippo Enforcer
+// AETHRA Content Script: Scroll Telemetry + Toggleable Pippo Enforcer + Reading Customiser
 (function () {
   if (!document.body || document.getElementById("pippo-wrapper")) return;
 
-  // Patience Settings (adjustable in popup)
+  let pippoEnabled = true;
   let config = {
     warningTime: 10,
     rageTime: 22,
     strikeTime: 30,
     mercifulMode: false
   };
-
-  if (chrome.storage?.local) {
-    chrome.storage.local.get(["warningTime", "rageTime", "strikeTime", "mercifulMode"], (res) => {
-      if (res.warningTime) config.warningTime = res.warningTime;
-      if (res.rageTime) config.rageTime = res.rageTime;
-      if (res.strikeTime) config.strikeTime = res.strikeTime;
-      if (res.mercifulMode !== undefined) config.mercifulMode = res.mercifulMode;
-    });
-
-    chrome.storage.onChanged.addListener((changes) => {
-      if (changes.warningTime) config.warningTime = changes.warningTime.newValue;
-      if (changes.rageTime) config.rageTime = changes.rageTime.newValue;
-      if (changes.strikeTime) config.strikeTime = changes.strikeTime.newValue;
-      if (changes.mercifulMode) config.mercifulMode = changes.mercifulMode.newValue;
-    });
-  }
 
   let isPageIrrelevant = false;
   let activeTopic = "your work";
@@ -65,22 +49,83 @@
   const torso = document.getElementById("pippo-torso");
   const vein = document.getElementById("pippo-vein");
 
+  function applyPippoVisibility(enabled) {
+    pippoEnabled = enabled;
+    pippoDiv.style.display = enabled ? "flex" : "none";
+    if (!enabled) {
+      isPageIrrelevant = false;
+      timeOnBadPage = 0;
+    }
+  }
+
+  // 2. READING CUSTOMISER (works on Wikipedia, Google, articles, while protecting Pippo)
+  function applyReadingStyles(s) {
+    let style = document.getElementById("reading-customiser-style");
+    if (!s || s.enabled === false) {
+      if (style) style.remove();
+      return;
+    }
+    if (!style) {
+      style = document.createElement("style");
+      style.id = "reading-customiser-style";
+      (document.head || document.documentElement).appendChild(style);
+    }
+    style.textContent = `
+      html, body {
+        background: ${s.bgColor} !important;
+        background-color: ${s.bgColor} !important;
+      }
+      body *:not(#pippo-wrapper):not(#pippo-wrapper *) {
+        background-color: transparent !important;
+        color: ${s.textColor} !important;
+      }
+      p:not(#pippo-wrapper *), li:not(#pippo-wrapper *), td:not(#pippo-wrapper *),
+      blockquote:not(#pippo-wrapper *), span:not(#pippo-wrapper *), a:not(#pippo-wrapper *),
+      div:not(#pippo-wrapper):not(#pippo-wrapper *),
+      h1:not(#pippo-wrapper *), h2:not(#pippo-wrapper *),
+      h3:not(#pippo-wrapper *), h4:not(#pippo-wrapper *) {
+        font-size: ${s.fontSize}px !important;
+        line-height: ${s.lineHeight} !important;
+        letter-spacing: ${s.letterSpacing}px !important;
+      }
+    `;
+  }
+
+  if (chrome.storage?.local) {
+    chrome.storage.local.get(
+      ["warningTime", "rageTime", "strikeTime", "mercifulMode", "aethra_pippo_enabled", "settings"],
+      (res) => {
+        if (res.warningTime) config.warningTime = res.warningTime;
+        if (res.rageTime) config.rageTime = res.rageTime;
+        if (res.strikeTime) config.strikeTime = res.strikeTime;
+        if (res.mercifulMode !== undefined) config.mercifulMode = res.mercifulMode;
+        if (typeof res.aethra_pippo_enabled === "boolean") applyPippoVisibility(res.aethra_pippo_enabled);
+        if (res.settings) applyReadingStyles(res.settings);
+      }
+    );
+
+    chrome.storage.onChanged.addListener((changes) => {
+      if (changes.warningTime) config.warningTime = changes.warningTime.newValue;
+      if (changes.rageTime) config.rageTime = changes.rageTime.newValue;
+      if (changes.strikeTime) config.strikeTime = changes.strikeTime.newValue;
+      if (changes.mercifulMode !== undefined) config.mercifulMode = changes.mercifulMode.newValue;
+      if (changes.aethra_pippo_enabled !== undefined) applyPippoVisibility(changes.aethra_pippo_enabled.newValue);
+      if (changes.settings) applyReadingStyles(changes.settings.newValue);
+    });
+  }
+
   function speak(text, borderColor) {
     dialogue.textContent = text;
     if (borderColor) dialogue.style.borderColor = borderColor;
   }
 
   function safeSendMessage(payload) {
-    if (chrome.runtime?.id) {
-      chrome.runtime.sendMessage(payload).catch(() => {});
-    }
+    if (chrome.runtime?.id) chrome.runtime.sendMessage(payload).catch(() => {});
   }
 
-  // Click / Pet interaction
   avatar.addEventListener("click", () => {
     avatar.classList.add("pippo-squish");
     setTimeout(() => avatar.classList.remove("pippo-squish"), 300);
-
     if (currentState === "enraged") {
       speak("DON'T TOUCH ME! GET BACK TO WORK! 💢", "#EF4444");
     } else {
@@ -93,9 +138,16 @@
     }
   });
 
-  // 2. LISTEN FOR ML & RELEVANCE VERDICTS
+  // 3. LISTEN FOR CUSTOMISER STYLES, ML SCROLL STATES & RELEVANCE VERDICTS
   if (chrome.runtime?.onMessage) {
     chrome.runtime.onMessage.addListener((msg) => {
+      if (msg.type === "APPLY_STYLES") {
+        applyReadingStyles(msg.settings);
+        return;
+      }
+
+      if (!pippoEnabled) return;
+
       if (msg.action === "PAGE_IRRELEVANT") {
         activeTopic = msg.topic || "your topic";
         if (!isPageIrrelevant) {
@@ -118,6 +170,10 @@
           currentState = "warning";
           avatar.className = "pippo-warn";
           speak("Hey! Erratic scrolling detected! Slow down and read! 🤨", "#F59E0B");
+        } else if (msg.state === "Skimming") {
+          currentState = "warning";
+          avatar.className = "pippo-warn";
+          speak("Whoa, you're skimming super fast! Actually read it! 👀", "#F59E0B");
         } else if (msg.state === "Focused") {
           currentState = "normal";
           avatar.className = "pippo-normal";
@@ -129,7 +185,6 @@
     });
   }
 
-  // Grab heading + meta description + opening text for accurate NLP matching
   function getPageSnippet() {
     const h1 = document.querySelector("h1")?.innerText || "";
     const meta = document.querySelector('meta[name="description"]')?.content || "";
@@ -148,7 +203,6 @@
 
   notifyPageReady();
 
-  // Detect SPA navigation (e.g. clicking another video on YouTube)
   let lastUrl = window.location.href;
   setInterval(() => {
     if (window.location.href !== lastUrl) {
@@ -157,10 +211,9 @@
     }
   }, 1500);
 
-  // 3. STEADY 1-SECOND PATIENCE TIMER
+  // 4. STEADY 1-SECOND PATIENCE TIMER
   setInterval(() => {
-    if (!isPageIrrelevant || strikeFired) return;
-
+    if (!pippoEnabled || !isPageIrrelevant || strikeFired) return;
     timeOnBadPage++;
 
     if (timeOnBadPage === config.warningTime) {
@@ -181,14 +234,12 @@
       } else {
         speak("STRIKE! CLOSING TAB! 💥", "#EF4444");
         avatar.className = "pippo-strike";
-        setTimeout(() => {
-          safeSendMessage({ action: "CLOSE_ACTIVE_TAB" });
-        }, 700);
+        setTimeout(() => safeSendMessage({ action: "CLOSE_ACTIVE_TAB" }), 700);
       }
     }
   }, 1000);
 
-  // 4. AFK / EDGE LURKER (2 mins idle)
+  // 5. AFK / EDGE LURKER
   let idleTimer;
   function resetIdle() {
     clearTimeout(idleTimer);
@@ -197,6 +248,7 @@
       speak("Oh! You're back! Don't leave me alone! 👀");
     }
     idleTimer = setTimeout(() => {
+      if (!pippoEnabled) return;
       pippoDiv.classList.add("pippo-lurker");
       speak("Hellooo? Are you still here? 👀");
     }, 120000);
@@ -205,16 +257,9 @@
   window.addEventListener("keydown", resetIdle);
   resetIdle();
 
-  // 5. SCROLL TELEMETRY TRACKER (20-SECOND WINDOW)
-  let speeds = [];
-  let pauses = 0;
-  let longestPause = 0;
-  let dirChanges = 0;
-  let maxPercent = 0;
-  let lastY = window.scrollY;
-  let lastTime = Date.now();
-  let lastDir = null;
-  let startTime = Date.now();
+  // 6. SCROLL TELEMETRY TRACKER
+  let speeds = [], pauses = 0, longestPause = 0, dirChanges = 0, maxPercent = 0;
+  let lastY = window.scrollY, lastTime = Date.now(), lastDir = null, startTime = Date.now();
 
   window.addEventListener("scroll", () => {
     const now = Date.now();
@@ -245,7 +290,6 @@
 
   setInterval(() => {
     const avg = speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
-
     safeSendMessage({
       action: "SCROLL_TELEMETRY",
       avg_speed: Math.round(avg),
@@ -255,11 +299,6 @@
       percent_scrolled: maxPercent,
       time_on_page: Math.round((Date.now() - startTime) / 1000)
     });
-
-    speeds = [];
-    pauses = 0;
-    longestPause = 0;
-    dirChanges = 0;
-    startTime = Date.now();
+    speeds = []; pauses = 0; longestPause = 0; dirChanges = 0; startTime = Date.now();
   }, 20000);
 })();

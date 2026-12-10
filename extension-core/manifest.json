@@ -1,18 +1,12 @@
 {
   "manifest_version": 3,
-  "name": "AETHRA - Focus & Reading Assistant",
+  "name": "AETHRA - Intelligent Focus Companion",
   "version": "1.0.0",
-  "description": "Smart focus assistant with ML scroll tracking, dynamic semantic relevance, and Pippo focus enforcer.",
-  "permissions": [
-    "storage",
-    "alarms",
-    "tabs",
-    "activeTab"
-  ],
-  "host_permissions": [
-    "http://127.0.0.1:5000/*",
-    "<all_urls>"
-  ],
+  "description": "ADHD-friendly personalized browsing, ML scroll tracking, semantic relevance, Pippo enforcer, and focus analytics.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AETHRA Focus Companion"
+  },
   "background": {
     "service_worker": "background.js"
   },
@@ -24,8 +18,15 @@
       "run_at": "document_idle"
     }
   ],
-  "action": {
-    "default_popup": "popup.html",
-    "default_title": "AETHRA Focus Control"
-  }
+  "permissions": [
+    "storage",
+    "alarms",
+    "tabs",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:5000/*",
+    "http://localhost:5000/*",
+    "<all_urls>"
+  ]
 }
