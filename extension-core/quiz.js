@@ -1,4 +1,4 @@
-const API_BASE = "http://127.0.0.1:5000";
+﻿const API_BASE = "https://aethra-backend-kyga.onrender.com";
 
 document.addEventListener("DOMContentLoaded", async () => {
   const quizTopicBadge = document.getElementById("quizTopicBadge");
@@ -55,7 +55,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.action === "QUIZ_TAB_BLOCKED" && !submitted) {
-      sourcesBox.textContent = "🔒 Quiz Focus Lock Active: New tabs & tab switching are blocked until you submit!";
+      sourcesBox.textContent = "ðŸ”’ Quiz Focus Lock Active: New tabs & tab switching are blocked until you submit!";
       sourcesBox.style.background = "#FFF4E5";
       sourcesBox.style.color = "#C96A09";
     }
@@ -121,7 +121,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     quizTopicBadge.textContent = `Topic: ${activeTopic}`;
     sourcesBox.textContent = coveredPages.length > 0
-      ? `Covered ${coveredPages.length} study source(s): ${coveredPages.map((p) => p.title).slice(0, 3).join(" • ")}`
+      ? `Covered ${coveredPages.length} study source(s): ${coveredPages.map((p) => p.title).slice(0, 3).join(" â€¢ ")}`
       : `Topic: ${activeTopic} (Tip: open an article or YouTube video so questions come directly from it!)`;
   }
 
@@ -133,7 +133,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     scoreBanner.style.display = "none";
 
     const count = parseInt(quizCountSelect.value, 10) || 5;
-    sourcesBox.textContent = "⏳ Generating fresh questions from what you covered...";
+    sourcesBox.textContent = "â³ Generating fresh questions from what you covered...";
     sourcesBox.style.background = "#F6FAF8";
     sourcesBox.style.color = "#5E7B6F";
 
@@ -164,10 +164,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       submitQuizBtn.style.display = "inline-block";
       renderQuiz(currentQuiz);
       setQuizLock(true);
-      sourcesBox.textContent = `🔒 Quiz Focus Lock ON • Topic: ${activeTopic} (New tabs blocked until submit)`;
+      sourcesBox.textContent = `ðŸ”’ Quiz Focus Lock ON â€¢ Topic: ${activeTopic} (New tabs blocked until submit)`;
     } catch (err) {
       setQuizLock(false);
-      sourcesBox.textContent = "Could not reach Python backend (http://127.0.0.1:5000). Make sure python app.py is running!";
+      sourcesBox.textContent = "Could not reach Python backend (https://aethra-backend-kyga.onrender.com). AI server is waking up (~30s on first run) — click Retry in a moment!";
     }
   }
 
@@ -177,7 +177,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (quiz.mcq && quiz.mcq.length > 0) {
       const sec = document.createElement("div");
       sec.className = "section-card";
-      sec.innerHTML = `<h2>☑️ Multiple Choice (${quiz.mcq.length})</h2>`;
+      sec.innerHTML = `<h2>â˜‘ï¸ Multiple Choice (${quiz.mcq.length})</h2>`;
       quiz.mcq.forEach((q, idx) => {
         const item = document.createElement("div");
         item.className = "q-item";
@@ -210,7 +210,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (quiz.fill && quiz.fill.length > 0) {
       const sec = document.createElement("div");
       sec.className = "section-card";
-      sec.innerHTML = `<h2>✍️ Fill in the Blanks (${quiz.fill.length})</h2>`;
+      sec.innerHTML = `<h2>âœï¸ Fill in the Blanks (${quiz.fill.length})</h2>`;
       quiz.fill.forEach((q, idx) => {
         const item = document.createElement("div");
         item.className = "q-item";
@@ -218,7 +218,7 @@ document.addEventListener("DOMContentLoaded", async () => {
           <div class="q-src">Source: ${q.source}</div>
           <div class="q-text">${idx + 1}. ${q.question}</div>
           <input type="text" class="fill-input" id="fillInput_${idx}" placeholder="Type the missing term...">
-          <div class="hint-text">💡 Hint: ${q.hint}</div>
+          <div class="hint-text">ðŸ’¡ Hint: ${q.hint}</div>
           <div class="feedback-line" id="fillFb_${idx}"></div>
         `;
         sec.appendChild(item);
@@ -231,7 +231,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       const sec = document.createElement("div");
       sec.className = "section-card";
       sec.innerHTML = `
-        <h2>🧩 Match the Box (${quiz.match.length} Pairs)</h2>
+        <h2>ðŸ§© Match the Box (${quiz.match.length} Pairs)</h2>
         <p style="font-size:12px; color:#5E7B6F; margin-bottom:10px;">Click a term on the left, then click its matching statement on the right.</p>
         <div class="match-grid">
           <div class="match-col" id="matchLeftCol"></div>
@@ -319,10 +319,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       });
       if (chosen && chosen.toLowerCase() === q.answer.toLowerCase()) {
         score++;
-        fb.textContent = "✅ Correct!";
+        fb.textContent = "âœ… Correct!";
         fb.style.color = "#257A46";
       } else {
-        fb.textContent = `❌ Answer: ${q.answer}`;
+        fb.textContent = `âŒ Answer: ${q.answer}`;
         fb.style.color = "#C62828";
       }
     });
@@ -335,10 +335,10 @@ document.addEventListener("DOMContentLoaded", async () => {
       const target = q.answer.trim().toLowerCase();
       if (userVal && (userVal === target || (userVal.length >= 4 && target.startsWith(userVal)))) {
         score++;
-        fb.textContent = `✅ Correct! (${q.answer})`;
+        fb.textContent = `âœ… Correct! (${q.answer})`;
         fb.style.color = "#257A46";
       } else {
-        fb.textContent = `❌ Answer: ${q.answer}`;
+        fb.textContent = `âŒ Answer: ${q.answer}`;
         fb.style.color = "#C62828";
       }
     });
@@ -361,10 +361,10 @@ document.addEventListener("DOMContentLoaded", async () => {
     const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
     sourcesBox.style.background = "#F6FAF8";
     sourcesBox.style.color = "#5E7B6F";
-    sourcesBox.textContent = "🔓 Quiz submitted! New tabs & navigation unlocked.";
+    sourcesBox.textContent = "ðŸ”“ Quiz submitted! New tabs & navigation unlocked.";
     scoreBanner.style.display = "block";
     scoreBanner.innerHTML = `
-      <h2 style="font-size:20px; margin-bottom:4px;">🎉 Quiz Score: ${score} / ${total} (${percentage}%)</h2>
+      <h2 style="font-size:20px; margin-bottom:4px;">ðŸŽ‰ Quiz Score: ${score} / ${total} (${percentage}%)</h2>
       <p style="font-size:12.5px;">Saved to your Analytics Dashboard!</p>
     `;
 

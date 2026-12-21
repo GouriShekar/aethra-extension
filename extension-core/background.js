@@ -1,6 +1,6 @@
-console.log("🚀 AETHRA Unified Service Worker Active");
+﻿console.log("ðŸš€ AETHRA Unified Service Worker Active");
 
-const API_BASE = "http://127.0.0.1:5000";
+const API_BASE = "https://aethra-backend-kyga.onrender.com";
 const lastChecked = new Map();
 const countedPages = new Set();
 const tabSnippets = new Map();
@@ -181,7 +181,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       if (tab && tab.id) {
         chrome.tabs.sendMessage(tab.id, {
           action: "PAGE_RELEVANT",
-          msg: "Session complete! Great work. 🌟"
+          msg: "Session complete! Great work. ðŸŒŸ"
         }).catch(() => {});
       }
 
@@ -429,7 +429,7 @@ async function evaluateRelevance(tabId, url, title, topic, force, snippet = "", 
           countedPages.add(countKey);
           unrelatedCount++;
         }
-        store.focusSession.lastRelevance = "Irrelevant ⚠️";
+        store.focusSession.lastRelevance = "Irrelevant âš ï¸";
         await chrome.storage.local.set({
           focusSession: store.focusSession,
           aethra_unrelated_count: unrelatedCount
@@ -456,7 +456,7 @@ async function evaluateRelevance(tabId, url, title, topic, force, snippet = "", 
           covered.unshift({ title: title || cleanUrl, url: cleanUrl, text: richText });
         }
 
-        store.focusSession.lastRelevance = "Relevant ✅";
+        store.focusSession.lastRelevance = "Relevant âœ…";
         await chrome.storage.local.set({
           focusSession: store.focusSession,
           aethra_relevant_count: relevantCount,
