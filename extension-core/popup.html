@@ -90,6 +90,11 @@
           <input type="checkbox" id="pippoToggle" checked>
           <span>🐥 Enable Pippo focus mascot</span>
         </label>
+
+        <label class="auto-break-row" for="quizToggle">
+          <input type="checkbox" id="quizToggle" checked>
+          <span>📝 Enable topic quiz (articles &amp; YouTube)</span>
+        </label>
       </div>
 
       <button id="startFocusBtn" class="btn btn-primary btn-block">▶ Start Focus Session</button>
@@ -163,8 +168,9 @@
         <span>🐥 Show Pippo mascot on pages</span>
       </label>
 
-      <div class="active-actions">
-        <button id="stopSessionBtn" class="btn btn-danger btn-block">⏹ Stop Session</button>
+      <div class="active-actions" id="activeActionsGrid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <button id="takeQuizActiveBtn" class="btn btn-primary">📝 Topic Quiz</button>
+        <button id="stopSessionBtn" class="btn btn-danger">⏹ Stop</button>
       </div>
     </main>
 
@@ -184,6 +190,8 @@
         <div class="summary-row"><span class="summary-label">🧠 Scroll State</span><span class="summary-val" id="sumScroll">-</span></div>
         <div class="summary-row highlight-row"><span class="summary-label">📌 Status</span><span class="summary-val status-pill-completed" id="sumStatus">Completed</span></div>
       </div>
+
+      <button id="takeQuizSummaryBtn" class="btn btn-primary btn-block">📝 Take Topic Quiz (Covered Material)</button>
 
       <div class="summary-actions" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <button id="newSessionBtn" class="btn btn-primary">🔄 New Session</button>
@@ -242,7 +250,6 @@
     <!-- Footer -->
     <footer class="footer-actions">
       <button class="nav-btn highlight" id="openDashboardBtn">📊 Analytics</button>
-      <button class="nav-btn secondary-nav" id="openBreaksBtn">🎮 Breaks</button>
       <button class="nav-btn secondary-nav" id="openCustomiserBtn">🎨 Customise</button>
     </footer>
 

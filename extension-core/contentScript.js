@@ -1,4 +1,4 @@
-// AETHRA Content Script: Scroll Telemetry + Toggleable Pippo Enforcer + Reading Customiser
+// AETHRA Content Script: Scroll Telemetry + Pippo + Reading Customiser + Quiz Page Lock + Rich Extractor
 (function () {
   if (!document.body || document.getElementById("pippo-wrapper")) return;
 
@@ -49,6 +49,48 @@
   const torso = document.getElementById("pippo-torso");
   const vein = document.getElementById("pippo-vein");
 
+  // 2. QUIZ LOCK OVERLAY (pauses YouTube videos & blocks browsing other tabs during quiz!)
+  function applyQuizLockOverlay(lockedTabId) {
+    let overlay = document.getElementById("aethra-quiz-lock-overlay");
+    if (!lockedTabId) {
+      if (overlay) overlay.remove();
+      return;
+    }
+
+    // Pause any playing video/audio (e.g. YouTube)
+    document.querySelectorAll("video, audio").forEach((m) => {
+      try { m.pause(); } catch (e) {}
+    });
+
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "aethra-quiz-lock-overlay";
+      overlay.style.cssText = [
+        "position:fixed", "inset:0", "z-index:2147483647",
+        "background:rgba(238,244,240,0.97)", "backdrop-filter:blur(8px)",
+        "display:flex", "flex-direction:column", "align-items:center", "justify-content:center",
+        "text-align:center", "padding:24px", "color:#2F4B40",
+        "font-family:'Segoe UI',sans-serif"
+      ].join(";");
+      overlay.innerHTML = `
+        <div style="background:#FFF; border:2px solid #C3D8CE; border-radius:20px; padding:32px; max-width:440px; box-shadow:0 12px 32px rgba(47,75,64,0.14);">
+          <div style="font-size:44px; margin-bottom:10px;">🔒</div>
+          <h2 style="font-size:22px; font-weight:800; margin-bottom:8px;">Quiz Focus Lock Active</h2>
+          <p style="font-size:14px; color:#5E7B6F; line-height:1.5; margin-bottom:20px;">
+            You are currently taking a Topic Recall Quiz. Finish and submit your quiz to unlock videos and browsing!
+          </p>
+          <button id="aethraReturnQuizBtn" style="background:linear-gradient(135deg,#6E9887,#2F4B40); color:#FFF; border:none; border-radius:10px; padding:12px 22px; font-size:14px; font-weight:700; cursor:pointer;">
+            ↩ Return to Quiz
+          </button>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      document.getElementById("aethraReturnQuizBtn").addEventListener("click", () => {
+        safeSendMessage({ action: "FOCUS_QUIZ_TAB" });
+      });
+    }
+  }
+
   function applyPippoVisibility(enabled) {
     pippoEnabled = enabled;
     pippoDiv.style.display = enabled ? "flex" : "none";
@@ -58,7 +100,6 @@
     }
   }
 
-  // 2. READING CUSTOMISER (works on Wikipedia, Google, articles, while protecting Pippo)
   function applyReadingStyles(s) {
     let style = document.getElementById("reading-customiser-style");
     if (!s || s.enabled === false) {
@@ -75,13 +116,17 @@
         background: ${s.bgColor} !important;
         background-color: ${s.bgColor} !important;
       }
-      body *:not(#pippo-wrapper):not(#pippo-wrapper *) {
+      body *:not(#pippo-wrapper):not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay):not(#aethra-quiz-lock-overlay *) {
         background-color: transparent !important;
         color: ${s.textColor} !important;
       }
-      p:not(#pippo-wrapper *), li:not(#pippo-wrapper *), td:not(#pippo-wrapper *),
-      blockquote:not(#pippo-wrapper *), span:not(#pippo-wrapper *), a:not(#pippo-wrapper *),
-      div:not(#pippo-wrapper):not(#pippo-wrapper *),
+      p:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
+      li:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
+      td:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
+      blockquote:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
+      span:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
+      a:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
+      div:not(#pippo-wrapper):not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay):not(#aethra-quiz-lock-overlay *),
       h1:not(#pippo-wrapper *), h2:not(#pippo-wrapper *),
       h3:not(#pippo-wrapper *), h4:not(#pippo-wrapper *) {
         font-size: ${s.fontSize}px !important;
@@ -93,7 +138,7 @@
 
   if (chrome.storage?.local) {
     chrome.storage.local.get(
-      ["warningTime", "rageTime", "strikeTime", "mercifulMode", "aethra_pippo_enabled", "settings"],
+      ["warningTime", "rageTime", "strikeTime", "mercifulMode", "aethra_pippo_enabled", "settings", "aethra_quiz_lock_tab_id"],
       (res) => {
         if (res.warningTime) config.warningTime = res.warningTime;
         if (res.rageTime) config.rageTime = res.rageTime;
@@ -101,6 +146,7 @@
         if (res.mercifulMode !== undefined) config.mercifulMode = res.mercifulMode;
         if (typeof res.aethra_pippo_enabled === "boolean") applyPippoVisibility(res.aethra_pippo_enabled);
         if (res.settings) applyReadingStyles(res.settings);
+        if (res.aethra_quiz_lock_tab_id) applyQuizLockOverlay(res.aethra_quiz_lock_tab_id);
       }
     );
 
@@ -111,6 +157,9 @@
       if (changes.mercifulMode !== undefined) config.mercifulMode = changes.mercifulMode.newValue;
       if (changes.aethra_pippo_enabled !== undefined) applyPippoVisibility(changes.aethra_pippo_enabled.newValue);
       if (changes.settings) applyReadingStyles(changes.settings.newValue);
+      if (changes.aethra_quiz_lock_tab_id !== undefined) {
+        applyQuizLockOverlay(changes.aethra_quiz_lock_tab_id.newValue);
+      }
     });
   }
 
@@ -138,12 +187,63 @@
     }
   });
 
-  // 3. LISTEN FOR CUSTOMISER STYLES, ML SCROLL STATES & RELEVANCE VERDICTS
+  function getPageSnippet() {
+    const h1 = document.querySelector("h1")?.innerText || "";
+    const meta = document.querySelector('meta[name="description"]')?.content || "";
+    const body = (document.body?.innerText || "").replace(/\s+/g, " ").slice(0, 450);
+    return `${h1} ${meta} ${body}`.trim();
+  }
+
+  function cleanYouTubeLines(rawText) {
+    return rawText
+      .split(/\n+/)
+      .filter((line) => {
+        const l = line.toLowerCase();
+        return !/(http|www\.|subscribe|sponsor|promo|coupon|use code|download|app |instagram|twitter|discord|telegram|patreon|merch|@)/.test(l);
+      })
+      .join(" ");
+  }
+
+  function getStudyText() {
+    if (window.location.hostname.includes("youtube.com")) {
+      const ytTitle = document.querySelector("h1.ytd-watch-metadata, #title h1")?.innerText || document.title;
+      const ytDesc = document.querySelector("#attributed-snippet-text, #description-inline-expander, #snippet")?.innerText || "";
+      const ytTranscript = Array.from(document.querySelectorAll("ytd-transcript-segment-renderer .segment-text"))
+        .slice(0, 80)
+        .map((el) => el.innerText.trim())
+        .join(" ");
+      let embeddedDesc = "";
+      try {
+        const match = document.documentElement.innerHTML.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
+        if (match && match[1]) embeddedDesc = JSON.parse(`"${match[1]}"`);
+      } catch (e) {}
+      const cleanDesc = cleanYouTubeLines(`${ytDesc}\n${embeddedDesc}`);
+      return `${ytTitle}. ${cleanDesc} ${ytTranscript}`.replace(/\s+/g, " ").trim().slice(0, 6000);
+    }
+
+    const root = document.querySelector("article, main, #mw-content-text, .post-content, body") || document.body;
+    const paragraphs = Array.from(root.querySelectorAll("p, li"))
+      .map((el) => el.innerText.trim())
+      .filter((t) => t.length > 35)
+      .slice(0, 45)
+      .join(" ");
+    return paragraphs.replace(/\s+/g, " ").trim().slice(0, 6000);
+  }
+
   if (chrome.runtime?.onMessage) {
-    chrome.runtime.onMessage.addListener((msg) => {
+    chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (msg.type === "APPLY_STYLES") {
         applyReadingStyles(msg.settings);
         return;
+      }
+
+      if (msg.action === "EXTRACT_STUDY_TEXT") {
+        sendResponse({
+          title: document.title,
+          url: window.location.href,
+          text: getStudyText() || getPageSnippet()
+        });
+        return true;
       }
 
       if (!pippoEnabled) return;
@@ -185,19 +285,13 @@
     });
   }
 
-  function getPageSnippet() {
-    const h1 = document.querySelector("h1")?.innerText || "";
-    const meta = document.querySelector('meta[name="description"]')?.content || "";
-    const body = (document.body?.innerText || "").replace(/\s+/g, " ").slice(0, 400);
-    return `${h1} ${meta} ${body}`.trim();
-  }
-
   function notifyPageReady() {
     safeSendMessage({
       action: "PAGE_READY",
       url: window.location.href,
       title: document.title,
-      snippet: getPageSnippet()
+      snippet: getPageSnippet(),
+      studyText: getStudyText()
     });
   }
 
@@ -207,11 +301,10 @@
   setInterval(() => {
     if (window.location.href !== lastUrl) {
       lastUrl = window.location.href;
-      setTimeout(notifyPageReady, 1000);
+      setTimeout(notifyPageReady, 1800);
     }
   }, 1500);
 
-  // 4. STEADY 1-SECOND PATIENCE TIMER
   setInterval(() => {
     if (!pippoEnabled || !isPageIrrelevant || strikeFired) return;
     timeOnBadPage++;
@@ -239,7 +332,6 @@
     }
   }, 1000);
 
-  // 5. AFK / EDGE LURKER
   let idleTimer;
   function resetIdle() {
     clearTimeout(idleTimer);
@@ -257,7 +349,6 @@
   window.addEventListener("keydown", resetIdle);
   resetIdle();
 
-  // 6. SCROLL TELEMETRY TRACKER
   let speeds = [], pauses = 0, longestPause = 0, dirChanges = 0, maxPercent = 0;
   let lastY = window.scrollY, lastTime = Date.now(), lastDir = null, startTime = Date.now();
 

@@ -1,4 +1,4 @@
-// AETHRA - Real-Time Analytics Dashboard (Zero Predefined Dummy Data)
+// AETHRA - Real-Time Analytics Dashboard + Topic Quiz History
 
 function drawBarChart(canvas, labels, values) {
   if (!canvas) return;
@@ -200,6 +200,46 @@ function renderTable(sessions) {
   });
 }
 
+function renderQuizTable(quizzes, quizEnabled) {
+  const tbody = document.getElementById("quizTableBody");
+  const avgPill = document.getElementById("quizAvgPill");
+  const takeBtn = document.getElementById("dashTakeQuizBtn");
+  if (!tbody) return;
+
+  if (takeBtn) {
+    takeBtn.style.display = quizEnabled === false ? "none" : "inline-block";
+  }
+
+  if (avgPill) {
+    if (quizEnabled === false) {
+      avgPill.textContent = "Quiz Mode: OFF";
+    } else if (quizzes.length > 0) {
+      const avg = Math.round(quizzes.reduce((sum, q) => sum + (q.percentage || 0), 0) / quizzes.length);
+      avgPill.textContent = `Avg: ${avg}%`;
+    } else {
+      avgPill.textContent = "Avg: --";
+    }
+  }
+
+  tbody.innerHTML = "";
+  if (quizzes.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:#5F7D71;">No topic quizzes taken yet. Read an article or watch a YouTube video during a session and click Take Quiz!</td></tr>`;
+    return;
+  }
+
+  quizzes.forEach((q) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${q.time}</td>
+      <td><strong>${q.topic}</strong></td>
+      <td>${q.sourcesCount || 0} covered</td>
+      <td>${q.score} / ${q.total}</td>
+      <td><span style="background:#E7F6EC; color:#257A46; padding:3px 9px; border-radius:999px; font-weight:700; font-size:11px;">${q.percentage}%</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
 function formatMinutes(totalMins) {
   const h = Math.floor(totalMins / 60);
   const m = totalMins % 60;
@@ -210,16 +250,25 @@ function loadDataAndRender() {
   if (!chrome.storage?.local) return;
 
   chrome.storage.local.get(
-    ["aethra_sessions", "aethra_total_minutes", "aethra_completed_count", "aethra_ml_counts"],
+    [
+      "aethra_sessions",
+      "aethra_total_minutes",
+      "aethra_completed_count",
+      "aethra_ml_counts",
+      "aethra_quiz_results",
+      "aethra_quiz_enabled"
+    ],
     (res) => {
       const sessions = res.aethra_sessions || [];
       const totalMinutes = res.aethra_total_minutes || 0;
       const completedCount = res.aethra_completed_count || 0;
       const mlCounts = res.aethra_ml_counts || { Focused: 0, Skimming: 0, Distracted: 0 };
+      const quizzes = res.aethra_quiz_results || [];
+      const quizEnabled = res.aethra_quiz_enabled !== false;
 
       renderTable(sessions);
+      renderQuizTable(quizzes, quizEnabled);
 
-      // Update Metric Cards dynamically
       let totalRelevant = 0;
       let totalUnrelated = 0;
       sessions.forEach((s) => {
@@ -250,18 +299,16 @@ function loadDataAndRender() {
         storageStatusP.style.fontWeight = "bold";
       }
 
-      // Compute Real Mon-Sun Focus Hours
       const dayLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
       const dayHours = [0, 0, 0, 0, 0, 0, 0];
       sessions.forEach((s) => {
         const d = s.timestamp ? new Date(s.timestamp) : new Date();
-        const jsDay = d.getDay(); // 0=Sun..6=Sat
+        const jsDay = d.getDay();
         const idx = jsDay === 0 ? 6 : jsDay - 1;
         dayHours[idx] += (s.durationMinutes || 0) / 60;
       });
       drawBarChart(document.getElementById("focusHoursChart"), dayLabels, dayHours);
 
-      // Compute Real ML Reading Patterns
       drawDoughnutChart(
         document.getElementById("mlBehaviorChart"),
         ["Focused", "Skimming", "Distracted"],
@@ -269,7 +316,6 @@ function loadDataAndRender() {
         ["#3F5E52", "#87A99C", "#D32F2F"]
       );
 
-      // Compute Real Session Focus Trend (%)
       const recent = sessions.slice(0, 7).reverse();
       const trendLabels = recent.map((_, i) => `Sess ${i + 1}`);
       const trendValues = recent.map((s) => {
@@ -285,6 +331,13 @@ function loadDataAndRender() {
 document.addEventListener("DOMContentLoaded", () => {
   loadDataAndRender();
 
+  const dashTakeQuizBtn = document.getElementById("dashTakeQuizBtn");
+  if (dashTakeQuizBtn) {
+    dashTakeQuizBtn.addEventListener("click", () => {
+      chrome.tabs.create({ url: chrome.runtime.getURL("quiz.html") });
+    });
+  }
+
   const refreshBtn = document.getElementById("refreshBtn");
   if (refreshBtn) {
     refreshBtn.addEventListener("click", () => {
@@ -293,17 +346,18 @@ document.addEventListener("DOMContentLoaded", () => {
       setTimeout(() => { refreshBtn.textContent = "↻ Refresh Data"; }, 400);
     });
 
-    // Inject a clean Reset Dashboard button right next to Refresh
     const resetBtn = document.createElement("button");
     resetBtn.textContent = "🗑️ Reset Data";
-    resetBtn.style.cssText = "background:#FFFFFF; color:#C62828; border:1px solid #F3C6C6; border-radius:6px; padding:8px 14px; font-weight:600; cursor:pointer;";
+    resetBtn.style.cssText = "background:#FFFFFF; color:#C62828; border:1.5px solid #F3C6C6; border-radius:10px; padding:9px 15px; font-weight:700; font-size:12.5px; cursor:pointer;";
     resetBtn.addEventListener("click", () => {
       if (chrome.storage?.local) {
         chrome.storage.local.set({
           aethra_sessions: [],
           aethra_total_minutes: 0,
           aethra_completed_count: 0,
-          aethra_ml_counts: { Focused: 0, Skimming: 0, Distracted: 0 }
+          aethra_ml_counts: { Focused: 0, Skimming: 0, Distracted: 0 },
+          aethra_quiz_results: [],
+          aethra_covered_content: []
         }, loadDataAndRender);
       }
     });

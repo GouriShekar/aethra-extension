@@ -1,16 +1,58 @@
 """
 AETHRA (Synora) - Dynamic Semantic Relevance Engine
-Author: Team Leader
-Description: Uses all-MiniLM-L6-v2 to dynamically score semantic similarity
-             between the user's focus topic and the webpage's title, URL, and snippet.
+Uses all-MiniLM-L6-v2 (SentenceTransformers locally, lightweight FastEmbed ONNX on Render)
+to score semantic similarity between the focus topic and the webpage.
 """
 
+import os
 import re
-from sentence_transformers import SentenceTransformer, util
+import numpy as np
 
 print("⏳ Loading NLP Semantic Model (all-MiniLM-L6-v2)...")
-nlp_model = SentenceTransformer("all-MiniLM-L6-v2")
-print("✅ Semantic Model loaded and ready!")
+
+try:
+    from sentence_transformers import SentenceTransformer, util as st_util
+
+    try:
+        nlp_model = SentenceTransformer("all-MiniLM-L6-v2", local_files_only=True)
+    except Exception:
+        nlp_model = SentenceTransformer("all-MiniLM-L6-v2")
+
+    def cos_sim(a, b):
+        return st_util.cos_sim(a, b)
+
+    print("✅ Semantic Model (SentenceTransformers) loaded and ready!")
+except ImportError:
+    from fastembed import TextEmbedding
+
+    _fe_model = TextEmbedding(
+        model_name="sentence-transformers/all-MiniLM-L6-v2",
+        cache_dir=os.environ.get("FASTEMBED_CACHE_PATH", "/tmp/fastembed_cache")
+    )
+
+    class _FastEmbedWrapper:
+        def encode(self, texts, convert_to_tensor=False):
+            single = isinstance(texts, str)
+            items = [texts] if single else list(texts)
+            if not items:
+                return np.zeros((0, 384), dtype=np.float32)
+            vecs = np.array(list(_fe_model.embed(items)), dtype=np.float32)
+            return vecs[0] if single else vecs
+
+    nlp_model = _FastEmbedWrapper()
+
+    def cos_sim(a, b):
+        a_arr = np.asarray(a, dtype=np.float32)
+        b_arr = np.asarray(b, dtype=np.float32)
+        if a_arr.ndim == 1:
+            a_arr = a_arr.reshape(1, -1)
+        if b_arr.ndim == 1:
+            b_arr = b_arr.reshape(1, -1)
+        a_norm = a_arr / np.clip(np.linalg.norm(a_arr, axis=1, keepdims=True), 1e-9, None)
+        b_norm = b_arr / np.clip(np.linalg.norm(b_arr, axis=1, keepdims=True), 1e-9, None)
+        return np.matmul(a_norm, b_norm.T)
+
+    print("✅ Semantic Model (FastEmbed ONNX) loaded and ready!")
 
 
 def clean_text(text: str) -> str:
@@ -30,7 +72,7 @@ def check_page_relevance(focus_topic: str, page_title: str, page_url: str = "", 
     topic_vector = nlp_model.encode(focus_topic, convert_to_tensor=True)
     cand_vectors = nlp_model.encode(candidates, convert_to_tensor=True)
 
-    scores = util.cos_sim(topic_vector, cand_vectors)[0]
+    scores = cos_sim(topic_vector, cand_vectors)[0]
     similarity = float(scores.max())
 
     # 0.25 captures subtopics (e.g., KNN under Machine Learning) while rejecting distractions

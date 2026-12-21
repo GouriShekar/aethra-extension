@@ -755,17 +755,18 @@ body {
 }
 
 /* Three-column Footer Nav Buttons */
+/* Two-column Footer Nav Buttons */
 .footer-actions {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
   padding-top: 10px;
   border-top: 1.5px solid var(--border-subtle);
 }
 
 .nav-btn {
-  padding: 9px 6px;
-  font-size: 11px;
+  padding: 10px 12px;
+  font-size: 12px;
   font-weight: 700;
   border-radius: var(--radius-sm);
   cursor: pointer;
@@ -776,7 +777,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .nav-btn:hover {

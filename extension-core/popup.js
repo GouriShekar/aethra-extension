@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
   let customActive = false;
   let autoBreaks = true;
   let pippoEnabled = true;
+  let quizEnabled = true;
 
   let currentSession = {
     taskName: "Reading",
@@ -44,6 +45,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const breakIntervalInput = document.getElementById("breakIntervalInput");
   const pippoToggle = document.getElementById("pippoToggle");
   const pippoActiveToggle = document.getElementById("pippoActiveToggle");
+  const quizToggle = document.getElementById("quizToggle");
   const startFocusBtn = document.getElementById("startFocusBtn");
 
   const activeTaskDisplay = document.getElementById("activeTaskDisplay");
@@ -51,6 +53,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const timerDisplay = document.getElementById("timerDisplay");
   const timerRing = document.getElementById("timerRing");
   const nextBreakDisplay = document.getElementById("nextBreakDisplay");
+  const activeActionsGrid = document.getElementById("activeActionsGrid");
+  const takeQuizActiveBtn = document.getElementById("takeQuizActiveBtn");
   const stopSessionBtn = document.getElementById("stopSessionBtn");
 
   const relevantCountEl = document.getElementById("relevantCount");
@@ -70,11 +74,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const sumStatus = document.getElementById("sumStatus");
   const summaryIcon = document.getElementById("summaryIcon");
   const summaryHeading = document.getElementById("summaryHeading");
+  const takeQuizSummaryBtn = document.getElementById("takeQuizSummaryBtn");
   const newSessionBtn = document.getElementById("newSessionBtn");
   const resetStatsBtn = document.getElementById("resetStatsBtn");
 
   const openDashboardBtn = document.getElementById("openDashboardBtn");
-  const openBreaksBtn = document.getElementById("openBreaksBtn");
   const openCustomiserBtn = document.getElementById("openCustomiserBtn");
   const closeCustomiserBtn = document.getElementById("closeCustomiserBtn");
 
@@ -104,9 +108,20 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // ------------------------------------------------------------------------
-  // Reading Customiser Logic (from teammate's extension-popup)
-  // ------------------------------------------------------------------------
+  function applyQuizVisibility(enabled) {
+    quizEnabled = enabled;
+    if (quizToggle) quizToggle.checked = enabled;
+    if (takeQuizActiveBtn) takeQuizActiveBtn.style.display = enabled ? "inline-flex" : "none";
+    if (activeActionsGrid) activeActionsGrid.style.gridTemplateColumns = enabled ? "1fr 1fr" : "1fr";
+    if (takeQuizSummaryBtn) takeQuizSummaryBtn.style.display = enabled ? "inline-flex" : "none";
+    if (chrome.storage?.local) chrome.storage.local.set({ aethra_quiz_enabled: enabled });
+  }
+
+  if (quizToggle) {
+    quizToggle.addEventListener("change", () => applyQuizVisibility(quizToggle.checked));
+  }
+
+  // Reading Customiser
   const styleIds = ["fontSize", "lineHeight", "letterSpacing", "bgColor", "textColor"];
   const styleDefaults = {
     fontSize: "18",
@@ -201,9 +216,7 @@ document.addEventListener("DOMContentLoaded", () => {
     closeCustomiserBtn.addEventListener("click", () => switchView(lastMainView));
   }
 
-  // ------------------------------------------------------------------------
-  // Focus Session Setup & Timer
-  // ------------------------------------------------------------------------
+  // Session Setup
   taskChips.forEach((chip) => {
     chip.addEventListener("click", () => {
       taskChips.forEach((c) => c.classList.remove("active"));
@@ -418,7 +431,8 @@ document.addEventListener("DOMContentLoaded", () => {
       nextBreakTime,
       startTime: now,
       autoBreaks,
-      pippoEnabled
+      pippoEnabled,
+      quizEnabled
     };
 
     if (chrome.runtime?.sendMessage) {
@@ -436,6 +450,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
+    applyQuizVisibility(quizEnabled);
     switchView("active");
     runCountdownInterval();
   }
@@ -512,6 +527,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
     }
 
+    applyQuizVisibility(quizEnabled);
     switchView("summary");
   }
 
@@ -524,6 +540,8 @@ document.addEventListener("DOMContentLoaded", () => {
         aethra_total_minutes: 0,
         aethra_completed_count: 0,
         aethra_ml_counts: { Focused: 0, Skimming: 0, Distracted: 0 },
+        aethra_quiz_results: [],
+        aethra_covered_content: [],
         aethra_relevant_count: 0,
         aethra_unrelated_count: 0,
         aethra_active_session: null,
@@ -538,32 +556,28 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function openDashboard() {
-    if (chrome.tabs?.create) {
-      chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html") });
-    } else {
-      window.open("dashboard.html", "_blank");
-    }
+    if (chrome.tabs?.create) chrome.tabs.create({ url: chrome.runtime.getURL("dashboard.html") });
+    else window.open("dashboard.html", "_blank");
   }
 
-  function openBreaksHub() {
+  function openQuizPage() {
     if (chrome.tabs?.create) {
       chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
         const tab = tabs && tabs[0];
-        const launch = () => chrome.tabs.create({ url: chrome.runtime.getURL("breaks.html") });
-        if (tab && tab.id && !(tab.url || "").includes("breaks.html") && chrome.storage?.local) {
+        const launch = () => chrome.tabs.create({ url: chrome.runtime.getURL("quiz.html") });
+        if (tab && tab.id && !(tab.url || "").includes("quiz.html") && chrome.storage?.local) {
           chrome.storage.local.set({ aethra_return_tab_id: tab.id }, launch);
-        } else {
-          launch();
-        }
+        } else launch();
       });
-    } else {
-      window.open("breaks.html", "_blank");
-    }
+    } else window.open("quiz.html", "_blank");
   }
 
   if (startFocusBtn) startFocusBtn.addEventListener("click", startFocusSession);
   if (stopSessionBtn) stopSessionBtn.addEventListener("click", () => endSession("Stopped Early"));
   if (resetStatsBtn) resetStatsBtn.addEventListener("click", resetAllAndReturnSetup);
+  if (takeQuizActiveBtn) takeQuizActiveBtn.addEventListener("click", openQuizPage);
+  if (takeQuizSummaryBtn) takeQuizSummaryBtn.addEventListener("click", openQuizPage);
+
   if (newSessionBtn) {
     newSessionBtn.addEventListener("click", () => {
       if (chrome.storage?.local) chrome.storage.local.set({ aethra_last_task: "" });
@@ -573,15 +587,6 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
   if (openDashboardBtn) openDashboardBtn.addEventListener("click", openDashboard);
-  if (openBreaksBtn) {
-    openBreaksBtn.addEventListener("click", () => {
-      if (currentView === "setup" && chrome.storage?.local) {
-        chrome.storage.local.set({ aethra_last_task: "" }, openBreaksHub);
-      } else {
-        openBreaksHub();
-      }
-    });
-  }
 
   if (chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, namespace) => {
@@ -615,6 +620,7 @@ document.addEventListener("DOMContentLoaded", () => {
         "aethra_auto_breaks",
         "aethra_break_interval",
         "aethra_pippo_enabled",
+        "aethra_quiz_enabled",
         "aethra_active_session",
         "aethra_relevant_count",
         "aethra_unrelated_count",
@@ -631,9 +637,8 @@ document.addEventListener("DOMContentLoaded", () => {
           breakIntervalMinutes = res.aethra_break_interval;
           if (breakIntervalInput) breakIntervalInput.value = breakIntervalMinutes;
         }
-        if (typeof res.aethra_pippo_enabled === "boolean") {
-          syncPippoToggle(res.aethra_pippo_enabled);
-        }
+        if (typeof res.aethra_pippo_enabled === "boolean") syncPippoToggle(res.aethra_pippo_enabled);
+        applyQuizVisibility(res.aethra_quiz_enabled !== false);
 
         const s = res.aethra_active_session;
         if (s && s.startTime && s.durationMinutes) {
