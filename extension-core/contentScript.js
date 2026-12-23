@@ -1,8 +1,10 @@
-// AETHRA Content Script: Scroll Telemetry + Pippo + Reading Customiser + Quiz Page Lock + Rich Extractor
+// AETHRA Content Script: Scroll Telemetry + Pippo + Reading Customiser + Quiz Lock + Rich Extractor
 (function () {
   if (!document.body || document.getElementById("pippo-wrapper")) return;
 
   let pippoEnabled = true;
+  let isSessionActive = false;
+  let hasReceivedVerdict = false;
   let config = {
     warningTime: 10,
     rageTime: 22,
@@ -15,12 +17,102 @@
   let timeOnBadPage = 0;
   let currentState = "normal";
   let strikeFired = false;
+  let scrollWarned = false;
+  let lastErraticAt = 0;
+  let recentDirChanges = 0;
+  let lastCalmResetAt = 0;
+  const lastPicked = new Map();
 
-  // 1. INJECT CUTE PIPPO
+  const DIALOGUES = {
+    idle: [
+      "Chilling! Start a focus session when you're ready. 🐥",
+      "Just hanging out! Click AETHRA whenever it's study time. ☕",
+      "Resting my wings! Open AETHRA to start a session. ✨",
+      "No timer running yet — enjoy your break or start studying! 🌿",
+      "Ready when you are! Pick a topic in AETHRA to begin. 📚"
+    ],
+    relevant: [
+      "Right on track with {topic}! Keep it up! ✨",
+      "Ooh, {topic} material — great choice! 📚",
+      "Locked in on {topic}! You're doing awesome. 🎯",
+      "Nice! Staying focused on {topic} pays off! 🌟",
+      "Good rhythm! {topic} is coming together nicely. 🐥",
+      "Brain power activated for {topic}! 💡",
+      "Love the focus on {topic}! Keep going! 💚"
+    ],
+    irrelevantStart: [
+      "Hmm... is this {topic}? I'm timing you! 👀",
+      "Wait a second — does this help with {topic}? 🤨",
+      "Careful! You're drifting away from {topic}... ⏳",
+      "Hey! This doesn't look like {topic} to me! 👀"
+    ],
+    warning: [
+      "What is this tab? Shouldn't you be studying {topic}? 🤨",
+      "Tick-tock! {topic} is waiting for you! ⏰",
+      "Hello?! Back to {topic} before I get grumpy! 😠"
+    ],
+    rage: [
+      "THAT'S IT! I WARNED YOU! 💢",
+      "NO MORE DISTRACTIONS! BACK TO WORK! 🔥",
+      "MY FEATHERS ARE BOILING! CLOSE THIS TAB! 💢"
+    ],
+    distractedScroll: [
+      "Whoa, erratic scrolling! Slow down and actually read! 🤨",
+      "Jumping up and down won't help it stick — steady pace! 📜",
+      "Easy on the scroll wheel! Take a breath and read calmly. 🐥",
+      "Looks like restless scrolling! Let's slow down a bit. 👀"
+    ],
+    skimmingScroll: [
+      "Super fast skimming detected! Slow down and absorb it! 👀",
+      "Zooming past the lines! Try reading a little slower. ✨",
+      "Speed-running this page? Slow down so your brain catches it! 📖",
+      "Hold on, speedy! Read carefully — there might be a quiz! 📝"
+    ],
+    focusedScroll: [
+      "Nice reading pace! Keep focusing! ✨",
+      "Steady and focused — love to see it! 📖",
+      "Great reading rhythm! You're in the zone. 🎯",
+      "Smooth reading! Your focus looks solid. 💚",
+      "Awesome pace — soaking up every concept! 🌟"
+    ],
+    recovered: [
+      "Much better! Love that calm reading pace! ✨",
+      "Back in the groove! Nice recovery! 💚",
+      "Smooth reading again — keep it going! 📖",
+      "Whew, that's better! Right back on track! 🐥"
+    ],
+    petNormal: [
+      "Hey! Don't squish me like a pancake! >_<",
+      "Fine... just one head pat. 🐥",
+      "Hehe, that tickles! Now back to reading!",
+      "Hmph! Squishing me won't pause the timer! ✨"
+    ],
+    petRage: [
+      "DON'T TOUCH ME! GET BACK TO WORK! 💢",
+      "NO HEAD PATS UNTIL YOU LEAVE THIS TAB! 🔥"
+    ]
+  };
+
+  function pickLine(list, vars = {}) {
+    if (!list || list.length === 0) return "";
+    const key = list[0];
+    let idx = Math.floor(Math.random() * list.length);
+    if (list.length > 1 && lastPicked.get(key) === idx) {
+      idx = (idx + 1) % list.length;
+    }
+    lastPicked.set(key, idx);
+    let line = list[idx];
+    Object.keys(vars).forEach((k) => {
+      line = line.replaceAll(`{${k}}`, vars[k]);
+    });
+    return line;
+  }
+
+  // 1. INJECT PIPPO
   const pippoDiv = document.createElement("div");
   pippoDiv.id = "pippo-wrapper";
   pippoDiv.innerHTML = `
-    <div id="pippo-dialogue">Good job! Let's stay focused. ✨</div>
+    <div id="pippo-dialogue">${pickLine(DIALOGUES.idle)}</div>
     <div id="pippo-avatar" class="pippo-normal">
       <svg viewBox="0 0 100 100" width="85" height="85">
         <path d="M 50 25 Q 52 10 58 8" stroke="#F59E0B" stroke-width="3" fill="none" stroke-linecap="round"/>
@@ -49,7 +141,24 @@
   const torso = document.getElementById("pippo-torso");
   const vein = document.getElementById("pippo-vein");
 
-  // 2. QUIZ LOCK OVERLAY (pauses YouTube videos & blocks browsing other tabs during quiz!)
+  function speak(text, borderColor) {
+    dialogue.textContent = text;
+    if (borderColor) dialogue.style.borderColor = borderColor;
+  }
+
+  function resetPippoCalm(message, borderColor = "#10B981") {
+    isPageIrrelevant = false;
+    timeOnBadPage = 0;
+    strikeFired = false;
+    scrollWarned = false;
+    currentState = "normal";
+    avatar.className = "pippo-normal";
+    torso.setAttribute("fill", "#FDE047");
+    vein.style.display = "none";
+    if (message) speak(message, borderColor);
+  }
+
+  // 2. QUIZ LOCK OVERLAY
   function applyQuizLockOverlay(lockedTabId) {
     let overlay = document.getElementById("aethra-quiz-lock-overlay");
     if (!lockedTabId) {
@@ -57,7 +166,6 @@
       return;
     }
 
-    // Pause any playing video/audio (e.g. YouTube)
     document.querySelectorAll("video, audio").forEach((m) => {
       try { m.pause(); } catch (e) {}
     });
@@ -94,10 +202,7 @@
   function applyPippoVisibility(enabled) {
     pippoEnabled = enabled;
     pippoDiv.style.display = enabled ? "flex" : "none";
-    if (!enabled) {
-      isPageIrrelevant = false;
-      timeOnBadPage = 0;
-    }
+    if (!enabled) resetPippoCalm();
   }
 
   function applyReadingStyles(s) {
@@ -136,9 +241,25 @@
     `;
   }
 
+  function syncSessionState(session) {
+    const wasActive = isSessionActive;
+    isSessionActive = Boolean(session && session.status === "active");
+    if (session?.topic) activeTopic = session.topic;
+
+    if (!isSessionActive) {
+      hasReceivedVerdict = false;
+      resetPippoCalm(
+        wasActive ? "Session complete! Great work. 🌟" : pickLine(DIALOGUES.idle),
+        wasActive ? "#10B981" : "#87A99C"
+      );
+    } else if (!wasActive && !hasReceivedVerdict) {
+      speak(`Checking this page for ${activeTopic}... 🔍`, "#87A99C");
+    }
+  }
+
   if (chrome.storage?.local) {
     chrome.storage.local.get(
-      ["warningTime", "rageTime", "strikeTime", "mercifulMode", "aethra_pippo_enabled", "settings", "aethra_quiz_lock_tab_id"],
+      ["warningTime", "rageTime", "strikeTime", "mercifulMode", "aethra_pippo_enabled", "settings", "aethra_quiz_lock_tab_id", "focusSession"],
       (res) => {
         if (res.warningTime) config.warningTime = res.warningTime;
         if (res.rageTime) config.rageTime = res.rageTime;
@@ -147,6 +268,7 @@
         if (typeof res.aethra_pippo_enabled === "boolean") applyPippoVisibility(res.aethra_pippo_enabled);
         if (res.settings) applyReadingStyles(res.settings);
         if (res.aethra_quiz_lock_tab_id) applyQuizLockOverlay(res.aethra_quiz_lock_tab_id);
+        syncSessionState(res.focusSession);
       }
     );
 
@@ -160,12 +282,10 @@
       if (changes.aethra_quiz_lock_tab_id !== undefined) {
         applyQuizLockOverlay(changes.aethra_quiz_lock_tab_id.newValue);
       }
+      if (changes.focusSession) {
+        syncSessionState(changes.focusSession.newValue);
+      }
     });
-  }
-
-  function speak(text, borderColor) {
-    dialogue.textContent = text;
-    if (borderColor) dialogue.style.borderColor = borderColor;
   }
 
   function safeSendMessage(payload) {
@@ -176,14 +296,11 @@
     avatar.classList.add("pippo-squish");
     setTimeout(() => avatar.classList.remove("pippo-squish"), 300);
     if (currentState === "enraged") {
-      speak("DON'T TOUCH ME! GET BACK TO WORK! 💢", "#EF4444");
+      speak(pickLine(DIALOGUES.petRage), "#EF4444");
+    } else if (!isSessionActive) {
+      speak(pickLine(DIALOGUES.idle), "#87A99C");
     } else {
-      const petQuotes = [
-        "Hey! Don't squish me like a pancake! >_<",
-        "Fine... just one head pat.",
-        "Hmph! That won't distract me from watching you!"
-      ];
-      speak(petQuotes[Math.floor(Math.random() * petQuotes.length)]);
+      speak(pickLine(DIALOGUES.petNormal));
     }
   });
 
@@ -194,31 +311,15 @@
     return `${h1} ${meta} ${body}`.trim();
   }
 
-  function cleanYouTubeLines(rawText) {
-    return rawText
-      .split(/\n+/)
-      .filter((line) => {
-        const l = line.toLowerCase();
-        return !/(http|www\.|subscribe|sponsor|promo|coupon|use code|download|app |instagram|twitter|discord|telegram|patreon|merch|@)/.test(l);
-      })
-      .join(" ");
-  }
-
   function getStudyText() {
     if (window.location.hostname.includes("youtube.com")) {
+      if (window.location.pathname !== "/watch") return "";
       const ytTitle = document.querySelector("h1.ytd-watch-metadata, #title h1")?.innerText || document.title;
-      const ytDesc = document.querySelector("#attributed-snippet-text, #description-inline-expander, #snippet")?.innerText || "";
       const ytTranscript = Array.from(document.querySelectorAll("ytd-transcript-segment-renderer .segment-text"))
         .slice(0, 80)
         .map((el) => el.innerText.trim())
         .join(" ");
-      let embeddedDesc = "";
-      try {
-        const match = document.documentElement.innerHTML.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/);
-        if (match && match[1]) embeddedDesc = JSON.parse(`"${match[1]}"`);
-      } catch (e) {}
-      const cleanDesc = cleanYouTubeLines(`${ytDesc}\n${embeddedDesc}`);
-      return `${ytTitle}. ${cleanDesc} ${ytTranscript}`.replace(/\s+/g, " ").trim().slice(0, 6000);
+      return `${ytTitle}. ${ytTranscript}`.replace(/\s+/g, " ").trim().slice(0, 6000);
     }
 
     const root = document.querySelector("article, main, #mw-content-text, .post-content, body") || document.body;
@@ -249,37 +350,46 @@
       if (!pippoEnabled) return;
 
       if (msg.action === "PAGE_IRRELEVANT") {
+        isSessionActive = true;
+        hasReceivedVerdict = true;
         activeTopic = msg.topic || "your topic";
         if (!isPageIrrelevant) {
           isPageIrrelevant = true;
+          scrollWarned = false;
           timeOnBadPage = 0;
           strikeFired = false;
-          speak(`Hmm... is this ${activeTopic}? I'm timing you! 👀`, "#F59E0B");
+          speak(pickLine(DIALOGUES.irrelevantStart, { topic: activeTopic }), "#F59E0B");
         }
       } else if (msg.action === "PAGE_RELEVANT") {
-        isPageIrrelevant = false;
-        timeOnBadPage = 0;
-        strikeFired = false;
-        currentState = "normal";
-        avatar.className = "pippo-normal";
-        torso.setAttribute("fill", "#FDE047");
-        vein.style.display = "none";
-        speak(msg.msg || `Great job focusing on ${msg.topic || "your work"}! ✨`, "#10B981");
-      } else if (msg.action === "SCROLL_STATE" && !isPageIrrelevant) {
+        isSessionActive = true;
+        hasReceivedVerdict = true;
+        activeTopic = msg.topic || activeTopic;
+        const cleanMsg = msg.msg && msg.msg.includes("Session complete")
+          ? "Session complete! Great work. 🌟"
+          : msg.msg;
+        resetPippoCalm(
+          cleanMsg || pickLine(DIALOGUES.relevant, { topic: activeTopic }),
+          "#10B981"
+        );
+      } else if (msg.action === "SCROLL_STATE" && isSessionActive && !isPageIrrelevant) {
         if (msg.state === "Distracted") {
+          scrollWarned = true;
+          lastErraticAt = Date.now();
           currentState = "warning";
           avatar.className = "pippo-warn";
-          speak("Hey! Erratic scrolling detected! Slow down and read! 🤨", "#F59E0B");
+          speak(pickLine(DIALOGUES.distractedScroll), "#F59E0B");
         } else if (msg.state === "Skimming") {
+          scrollWarned = true;
+          lastErraticAt = Date.now();
           currentState = "warning";
           avatar.className = "pippo-warn";
-          speak("Whoa, you're skimming super fast! Actually read it! 👀", "#F59E0B");
+          speak(pickLine(DIALOGUES.skimmingScroll), "#F59E0B");
         } else if (msg.state === "Focused") {
-          currentState = "normal";
-          avatar.className = "pippo-normal";
-          torso.setAttribute("fill", "#FDE047");
-          vein.style.display = "none";
-          speak("Nice reading pace! Keep focusing! ✨", "#10B981");
+          const wasWarned = scrollWarned;
+          resetPippoCalm(
+            pickLine(wasWarned ? DIALOGUES.recovered : DIALOGUES.focusedScroll, { topic: activeTopic }),
+            "#10B981"
+          );
         }
       }
     });
@@ -301,29 +411,38 @@
   setInterval(() => {
     if (window.location.href !== lastUrl) {
       lastUrl = window.location.href;
-      setTimeout(notifyPageReady, 1800);
+      hasReceivedVerdict = false;
+      setTimeout(notifyPageReady, 700);
     }
-  }, 1500);
+  }, 800);
 
+  // 1-second timer: handles distraction escalation AND fast 4s calm recovery
   setInterval(() => {
-    if (!pippoEnabled || !isPageIrrelevant || strikeFired) return;
+    if (!pippoEnabled || !isSessionActive) return;
+
+    if (!isPageIrrelevant && scrollWarned && Date.now() - lastErraticAt >= 4000) {
+      resetPippoCalm(pickLine(DIALOGUES.recovered, { topic: activeTopic }), "#10B981");
+      return;
+    }
+
+    if (!isPageIrrelevant || strikeFired) return;
     timeOnBadPage++;
 
     if (timeOnBadPage === config.warningTime) {
       currentState = "warning";
       avatar.className = "pippo-warn";
       torso.setAttribute("fill", "#FDE047");
-      speak(`What is this tab? Shouldn't you be studying ${activeTopic}? 🤨`, "#F59E0B");
+      speak(pickLine(DIALOGUES.warning, { topic: activeTopic }), "#F59E0B");
     } else if (timeOnBadPage === config.rageTime) {
       currentState = "enraged";
       avatar.className = "pippo-rage";
       torso.setAttribute("fill", "#EF4444");
       vein.style.display = "block";
-      speak("THAT'S IT! I WARNED YOU! 💢", "#EF4444");
+      speak(pickLine(DIALOGUES.rage, { topic: activeTopic }), "#EF4444");
     } else if (timeOnBadPage >= config.strikeTime) {
       strikeFired = true;
       if (config.mercifulMode) {
-        speak("I would close this tab, but Merciful Mode is ON! Close it yourself! 😤", "#EF4444");
+        speak("Merciful Mode is ON — please close this distracting tab yourself! 😤", "#EF4444");
       } else {
         speak("STRIKE! CLOSING TAB! 💥", "#EF4444");
         avatar.className = "pippo-strike";
@@ -337,10 +456,10 @@
     clearTimeout(idleTimer);
     if (pippoDiv.classList.contains("pippo-lurker")) {
       pippoDiv.classList.remove("pippo-lurker");
-      speak("Oh! You're back! Don't leave me alone! 👀");
+      speak(isSessionActive ? "Oh! You're back! Let's keep going! 👀" : pickLine(DIALOGUES.idle));
     }
     idleTimer = setTimeout(() => {
-      if (!pippoEnabled) return;
+      if (!pippoEnabled || !isSessionActive) return;
       pippoDiv.classList.add("pippo-lurker");
       speak("Hellooo? Are you still here? 👀");
     }, 120000);
@@ -349,6 +468,7 @@
   window.addEventListener("keydown", resetIdle);
   resetIdle();
 
+  // Scroll Telemetry Tracker (8s window)
   let speeds = [], pauses = 0, longestPause = 0, dirChanges = 0, maxPercent = 0;
   let lastY = window.scrollY, lastTime = Date.now(), lastDir = null, startTime = Date.now();
 
@@ -358,9 +478,23 @@
     const deltaTime = (now - lastTime) / 1000;
 
     if (deltaTime > 0) {
-      speeds.push(Math.abs(deltaY) / deltaTime);
+      const instSpeed = Math.abs(deltaY) / deltaTime;
+      speeds.push(instSpeed);
+
+      if (instSpeed > 550) {
+        lastErraticAt = now;
+      }
+
       const dir = deltaY > 0 ? "down" : "up";
-      if (lastDir && dir !== lastDir) dirChanges++;
+      if (lastDir && dir !== lastDir) {
+        dirChanges++;
+        recentDirChanges++;
+        if (recentDirChanges >= 2) lastErraticAt = now;
+      }
+      if (now - lastCalmResetAt > 3000) {
+        recentDirChanges = 0;
+        lastCalmResetAt = now;
+      }
       lastDir = dir;
 
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -380,6 +514,10 @@
   }, { passive: true });
 
   setInterval(() => {
+    if (!isSessionActive) {
+      speeds = []; pauses = 0; longestPause = 0; dirChanges = 0; startTime = Date.now();
+      return;
+    }
     const avg = speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
     safeSendMessage({
       action: "SCROLL_TELEMETRY",
@@ -391,5 +529,5 @@
       time_on_page: Math.round((Date.now() - startTime) / 1000)
     });
     speeds = []; pauses = 0; longestPause = 0; dirChanges = 0; startTime = Date.now();
-  }, 20000);
+  }, 8000);
 })();
