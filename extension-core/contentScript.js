@@ -216,7 +216,8 @@
       style.id = "reading-customiser-style";
       (document.head || document.documentElement).appendChild(style);
     }
-    style.textContent = `
+    const colorCss = s.applyColors
+      ? `
       html, body {
         background: ${s.bgColor} !important;
         background-color: ${s.bgColor} !important;
@@ -224,7 +225,11 @@
       body *:not(#pippo-wrapper):not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay):not(#aethra-quiz-lock-overlay *) {
         background-color: transparent !important;
         color: ${s.textColor} !important;
-      }
+      }`
+      : "";
+
+    style.textContent = `
+      ${colorCss}
       p:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
       li:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
       td:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
@@ -407,11 +412,14 @@
 
   notifyPageReady();
 
+  let pageStartTime = Date.now();
   let lastUrl = window.location.href;
   setInterval(() => {
     if (window.location.href !== lastUrl) {
       lastUrl = window.location.href;
       hasReceivedVerdict = false;
+      pageStartTime = Date.now();
+      maxPercent = 0;
       setTimeout(notifyPageReady, 700);
     }
   }, 800);
@@ -468,16 +476,48 @@
   window.addEventListener("keydown", resetIdle);
   resetIdle();
 
-  // Scroll Telemetry Tracker (8s window)
+  // Instant Scroll Telemetry Tracker (flushes 800ms after scroll or every 2.5s while visible)
   let speeds = [], pauses = 0, longestPause = 0, dirChanges = 0, maxPercent = 0;
-  let lastY = window.scrollY, lastTime = Date.now(), lastDir = null, startTime = Date.now();
+  let lastY = window.scrollY, lastTime = Date.now(), lastDir = null;
+  let lastTelemetrySentAt = 0;
+  let scrollFlushTimer = null;
+
+  function sendScrollTelemetryNow() {
+    if (!isSessionActive || document.hidden) {
+      speeds = []; pauses = 0; longestPause = 0; dirChanges = 0;
+      return;
+    }
+    if (speeds.length < 1) return;
+
+    const now = Date.now();
+    if (now - lastTelemetrySentAt < 2000) return;
+
+    const avg = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+    if (Math.round(avg) === 0 && pauses === 0 && dirChanges === 0) {
+      speeds = [];
+      return;
+    }
+
+    lastTelemetrySentAt = now;
+    safeSendMessage({
+      action: "SCROLL_TELEMETRY",
+      avg_speed: Math.round(avg),
+      pauses,
+      longest_pause: Math.round(longestPause * 10) / 10,
+      direction_changes: dirChanges,
+      percent_scrolled: maxPercent,
+      time_on_page: Math.max(8, Math.round((now - pageStartTime) / 1000))
+    });
+    speeds = []; pauses = 0; longestPause = 0; dirChanges = 0;
+  }
 
   window.addEventListener("scroll", () => {
+    if (document.hidden || !isSessionActive) return;
     const now = Date.now();
     const deltaY = window.scrollY - lastY;
     const deltaTime = (now - lastTime) / 1000;
 
-    if (deltaTime > 0) {
+    if (deltaTime > 0 && Math.abs(deltaY) > 0) {
       const instSpeed = Math.abs(deltaY) / deltaTime;
       speeds.push(instSpeed);
 
@@ -511,23 +551,10 @@
 
     lastY = window.scrollY;
     lastTime = now;
+
+    clearTimeout(scrollFlushTimer);
+    scrollFlushTimer = setTimeout(sendScrollTelemetryNow, 800);
   }, { passive: true });
 
-  setInterval(() => {
-    if (!isSessionActive) {
-      speeds = []; pauses = 0; longestPause = 0; dirChanges = 0; startTime = Date.now();
-      return;
-    }
-    const avg = speeds.length > 0 ? speeds.reduce((a, b) => a + b, 0) / speeds.length : 0;
-    safeSendMessage({
-      action: "SCROLL_TELEMETRY",
-      avg_speed: Math.round(avg),
-      pauses,
-      longest_pause: Math.round(longestPause * 10) / 10,
-      direction_changes: dirChanges,
-      percent_scrolled: maxPercent,
-      time_on_page: Math.round((Date.now() - startTime) / 1000)
-    });
-    speeds = []; pauses = 0; longestPause = 0; dirChanges = 0; startTime = Date.now();
-  }, 8000);
+  setInterval(sendScrollTelemetryNow, 2500);
 })();

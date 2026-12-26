@@ -321,7 +321,7 @@ function loadDataAndRender() {
       const trendValues = recent.map((s) => {
         const r = s.relevantVisits || 0;
         const u = s.unrelatedVisits || 0;
-        return r + u > 0 ? Math.round((r / (r + u)) * 100) : 100;
+        return r + u > 0 ? Math.round((r / (r + u)) * 100) : 0;
       });
       drawLineChart(document.getElementById("readingSpeedChart"), trendLabels, trendValues);
     }
@@ -330,6 +330,12 @@ function loadDataAndRender() {
 
 document.addEventListener("DOMContentLoaded", () => {
   loadDataAndRender();
+
+  if (chrome.storage?.onChanged) {
+    chrome.storage.onChanged.addListener((_, ns) => {
+      if (ns === "local") loadDataAndRender();
+    });
+  }
 
   const dashTakeQuizBtn = document.getElementById("dashTakeQuizBtn");
   if (dashTakeQuizBtn) {

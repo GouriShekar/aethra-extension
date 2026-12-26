@@ -21,8 +21,8 @@ document.addEventListener("DOMContentLoaded", () => {
     durationMinutes: 25,
     relevantCount: 0,
     unrelatedCount: 0,
-    scrollState: "Focused",
-    scrollConfidence: "Waiting...",
+    scrollState: "No Study Tab",
+    scrollConfidence: "No study tab active",
     status: "Completed"
   };
 
@@ -121,15 +121,20 @@ document.addEventListener("DOMContentLoaded", () => {
     quizToggle.addEventListener("change", () => applyQuizVisibility(quizToggle.checked));
   }
 
-  // Reading Customiser
+  // Reading Customiser (preserves each user's native dark/light Chrome page theme!)
   const styleIds = ["fontSize", "lineHeight", "letterSpacing", "bgColor", "textColor"];
   const styleDefaults = {
     fontSize: "18",
     lineHeight: "1.6",
     letterSpacing: "0",
     bgColor: "#ffffff",
-    textColor: "#000000"
+    textColor: "#000000",
+    enabled: false,
+    applyColors: false
   };
+
+  const customiserEnabledEl = document.getElementById("customiserEnabled");
+  const customColorsEnabledEl = document.getElementById("customColorsEnabled");
 
   function getStyleSettings() {
     const s = {};
@@ -137,8 +142,8 @@ document.addEventListener("DOMContentLoaded", () => {
       const el = document.getElementById(id);
       if (el) s[id] = el.value;
     });
-    const en = document.getElementById("customiserEnabled");
-    s.enabled = en ? en.checked : true;
+    s.enabled = customiserEnabledEl ? customiserEnabledEl.checked : false;
+    s.applyColors = customColorsEnabledEl ? customColorsEnabledEl.checked : false;
     return s;
   }
 
@@ -150,17 +155,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  function setStyleControlsDisabled(off) {
-    styleIds.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.disabled = off;
-    });
-  }
-
   async function applyStylesToActiveTab() {
     const settings = getStyleSettings();
     updateStyleLabels();
-    setStyleControlsDisabled(!settings.enabled);
     if (chrome.storage?.local) chrome.storage.local.set({ settings });
 
     try {
@@ -173,27 +170,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
   if (chrome.storage?.local) {
     chrome.storage.local.get("settings", ({ settings }) => {
-      if (settings) {
-        styleIds.forEach((id) => {
-          const el = document.getElementById(id);
-          if (el && settings[id] !== undefined) el.value = settings[id];
-        });
-        const en = document.getElementById("customiserEnabled");
-        if (en) en.checked = settings.enabled !== false;
-      }
+      const s = settings || styleDefaults;
+      styleIds.forEach((id) => {
+        const el = document.getElementById(id);
+        if (el && s[id] !== undefined) el.value = s[id];
+      });
+      if (customiserEnabledEl) customiserEnabledEl.checked = Boolean(s.enabled);
+      if (customColorsEnabledEl) customColorsEnabledEl.checked = Boolean(s.applyColors);
       updateStyleLabels();
-      const en = document.getElementById("customiserEnabled");
-      setStyleControlsDisabled(en ? !en.checked : false);
     });
   }
 
-  styleIds.forEach((id) => {
+  ["fontSize", "lineHeight", "letterSpacing"].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.addEventListener("input", applyStylesToActiveTab);
+    if (el) {
+      el.addEventListener("input", () => {
+        if (customiserEnabledEl && !customiserEnabledEl.checked) customiserEnabledEl.checked = true;
+        applyStylesToActiveTab();
+      });
+    }
   });
 
-  const customiserEnabledEl = document.getElementById("customiserEnabled");
+  ["bgColor", "textColor"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", () => {
+        if (customiserEnabledEl) customiserEnabledEl.checked = true;
+        if (customColorsEnabledEl) customColorsEnabledEl.checked = true;
+        applyStylesToActiveTab();
+      });
+    }
+  });
+
   if (customiserEnabledEl) customiserEnabledEl.addEventListener("change", applyStylesToActiveTab);
+  if (customColorsEnabledEl) customColorsEnabledEl.addEventListener("change", applyStylesToActiveTab);
 
   const resetCustomiserBtn = document.getElementById("resetCustomiserBtn");
   if (resetCustomiserBtn) {
@@ -202,7 +212,8 @@ document.addEventListener("DOMContentLoaded", () => {
         const el = document.getElementById(id);
         if (el) el.value = styleDefaults[id];
       });
-      if (customiserEnabledEl) customiserEnabledEl.checked = true;
+      if (customiserEnabledEl) customiserEnabledEl.checked = false;
+      if (customColorsEnabledEl) customColorsEnabledEl.checked = false;
       applyStylesToActiveTab();
     });
   }
@@ -340,7 +351,7 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 
   function updateScrollStatus(state, confidence) {
-    currentSession.scrollState = state;
+    currentSession.scrollState = (!state || state === "Waiting" || state === "Monitoring") ? "No Study Tab" : state;
     if (confidence) currentSession.scrollConfidence = confidence;
     if (!scrollBadge || !scrollIcon || !scrollDesc) return;
 
@@ -355,11 +366,19 @@ document.addEventListener("DOMContentLoaded", () => {
       scrollBadge.textContent = "Skimming";
       scrollIcon.textContent = "🟡";
       scrollDesc.textContent = "Fast scrolling detected.";
-    } else {
+    } else if (state === "Distracted") {
       scrollBadge.classList.add("distracted");
       scrollBadge.textContent = "Distracted";
       scrollIcon.textContent = "🔴";
       scrollDesc.textContent = "Erratic scrolling or frequent pauses.";
+    } else if (state === "Monitoring") {
+      scrollBadge.textContent = "Monitoring";
+      scrollIcon.textContent = "👀";
+      scrollDesc.textContent = "Study page open — scroll to run ML check.";
+    } else {
+      scrollBadge.textContent = "Waiting";
+      scrollIcon.textContent = "⏳";
+      scrollDesc.textContent = "Open a study webpage to track scrolling.";
     }
     if (scrollConfidence) scrollConfidence.textContent = currentSession.scrollConfidence;
   }
@@ -413,6 +432,7 @@ document.addEventListener("DOMContentLoaded", () => {
     currentSession.durationMinutes = selectedMinutes;
     currentSession.relevantCount = 0;
     currentSession.unrelatedCount = 0;
+    currentSession.scrollState = "No Study Tab";
     currentSession.status = "Active";
 
     remainingSeconds = selectedMinutes * 60;
@@ -420,7 +440,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (activeTopicDisplay) activeTopicDisplay.textContent = focusTopic;
     updateTimerRing();
     updateWebsiteStats(0, 0);
-    updateScrollStatus("Focused", "Analyzing (20s)");
+    updateScrollStatus("Waiting", "No study tab active");
+
+    if (chrome.tabs?.query) {
+      chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+        const t = tabs && tabs[0];
+        const onStudy = Boolean(t && t.url && t.url.startsWith("http"));
+        updateScrollStatus(onStudy ? "Monitoring" : "Waiting", onStudy ? "Scroll to analyze" : "No study tab active");
+      });
+    }
 
     const payload = {
       action: "START_FOCUS_SESSION",
@@ -602,7 +630,7 @@ document.addEventListener("DOMContentLoaded", () => {
         currentSession.unrelatedCount = v;
       }
       if (changes.aethra_scroll_status) {
-        updateScrollStatus(changes.aethra_scroll_status.newValue || "Focused", currentSession.scrollConfidence);
+        updateScrollStatus(changes.aethra_scroll_status.newValue || "Waiting", currentSession.scrollConfidence);
       }
       if (changes.aethra_scroll_confidence) {
         currentSession.scrollConfidence = changes.aethra_scroll_confidence.newValue || "-";
@@ -656,7 +684,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (activeTaskDisplay) activeTaskDisplay.textContent = s.taskName;
             if (activeTopicDisplay) activeTopicDisplay.textContent = s.focusTopic;
             updateWebsiteStats(res.aethra_relevant_count || 0, res.aethra_unrelated_count || 0);
-            updateScrollStatus(res.aethra_scroll_status || "Focused", res.aethra_scroll_confidence || "Analyzing...");
+            updateScrollStatus(res.aethra_scroll_status || "Waiting", res.aethra_scroll_confidence || "No study tab active");
             updateTimerRing();
             switchView("active");
             runCountdownInterval();
