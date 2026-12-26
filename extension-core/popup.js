@@ -121,105 +121,234 @@ document.addEventListener("DOMContentLoaded", () => {
     quizToggle.addEventListener("change", () => applyQuizVisibility(quizToggle.checked));
   }
 
-  // Reading Customiser (preserves each user's native dark/light Chrome page theme!)
-  const styleIds = ["fontSize", "lineHeight", "letterSpacing", "bgColor", "textColor"];
-  const styleDefaults = {
-    fontSize: "18",
-    lineHeight: "1.6",
+  // =========================================================================
+  // Reading Customiser (with presets, live preview, notice, and true reset)
+  // =========================================================================
+  const CUST_VALUE_IDS = ["fontSize", "lineHeight", "letterSpacing", "bgColor", "textColor"];
+  const CUST_DEFAULTS = {
+    enabled: false,
+    overrideColors: false,
+    fontSize: "16",
+    lineHeight: "1.5",
     letterSpacing: "0",
     bgColor: "#ffffff",
-    textColor: "#000000",
-    enabled: false,
-    applyColors: false
+    textColor: "#1a1a1a"
+  };
+  const CUST_PRESETS = {
+    light: { bgColor: "#ffffff", textColor: "#1a1a1a" },
+    sepia: { bgColor: "#f6eedf", textColor: "#3b2f20" },
+    dark: { bgColor: "#161b22", textColor: "#e6edf3" },
+    contrast: { bgColor: "#000000", textColor: "#ffe600" }
   };
 
   const customiserEnabledEl = document.getElementById("customiserEnabled");
-  const customColorsEnabledEl = document.getElementById("customColorsEnabled");
+  const overrideColorsEl = document.getElementById("overrideColors");
+  const resetCustomiserBtn = document.getElementById("resetCustomiserBtn");
 
-  function getStyleSettings() {
-    const s = {};
-    styleIds.forEach((id) => {
+  function getCustomiserSettings() {
+    const settings = {
+      enabled: customiserEnabledEl ? customiserEnabledEl.checked : false,
+      overrideColors: overrideColorsEl ? overrideColorsEl.checked : false
+    };
+    CUST_VALUE_IDS.forEach((id) => {
       const el = document.getElementById(id);
-      if (el) s[id] = el.value;
+      if (el) settings[id] = el.value;
     });
-    s.enabled = customiserEnabledEl ? customiserEnabledEl.checked : false;
-    s.applyColors = customColorsEnabledEl ? customColorsEnabledEl.checked : false;
-    return s;
+    return settings;
   }
 
-  function updateStyleLabels() {
+  function setCustomiserFormValues(raw) {
+    const s = { ...CUST_DEFAULTS, ...(raw || {}) };
+    if (customiserEnabledEl) customiserEnabledEl.checked = s.enabled === true;
+    if (overrideColorsEl) overrideColorsEl.checked = s.overrideColors === true || s.applyColors === true;
+    CUST_VALUE_IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el && s[id] !== undefined) el.value = s[id];
+    });
+  }
+
+  function updateCustomiserUI(settings) {
+    const isOn = settings.enabled === true;
+    const useColors = settings.overrideColors === true;
+
+    const fontSizeVal = document.getElementById("fontSizeVal");
+    const lineHeightVal = document.getElementById("lineHeightVal");
+    const letterSpacingVal = document.getElementById("letterSpacingVal");
+    const bgColorHex = document.getElementById("bgColorHex");
+    const textColorHex = document.getElementById("textColorHex");
+
+    if (fontSizeVal) fontSizeVal.textContent = `${settings.fontSize}px`;
+    if (lineHeightVal) lineHeightVal.textContent = settings.lineHeight;
+    if (letterSpacingVal) letterSpacingVal.textContent = `${settings.letterSpacing}px`;
+    if (bgColorHex) bgColorHex.textContent = settings.bgColor.toUpperCase();
+    if (textColorHex) textColorHex.textContent = settings.textColor.toUpperCase();
+
+    const custBadge = document.getElementById("custStatusBadge");
+    if (custBadge) {
+      custBadge.textContent = isOn ? "Custom" : "Original";
+      custBadge.classList.toggle("active", isOn);
+    }
+
+    const enabledDesc = document.getElementById("enabledDesc");
+    if (enabledDesc) {
+      enabledDesc.textContent = isOn
+        ? "Custom reading styles are applied"
+        : "Showing each site's actual default style";
+    }
+
+    const controlsWrap = document.getElementById("controlsWrap");
+    if (controlsWrap) controlsWrap.classList.toggle("is-disabled", !isOn);
+    if (overrideColorsEl) overrideColorsEl.disabled = !isOn;
     ["fontSize", "lineHeight", "letterSpacing"].forEach((id) => {
       const el = document.getElementById(id);
-      const valEl = document.getElementById(id + "Val");
-      if (el && valEl) valEl.textContent = el.value;
+      if (el) el.disabled = !isOn;
     });
+
+    const colorsDisabled = !isOn || !useColors;
+    const colorGrid = document.getElementById("colorGrid");
+    if (colorGrid) colorGrid.classList.toggle("is-disabled", colorsDisabled);
+    const bgEl = document.getElementById("bgColor");
+    const txtEl = document.getElementById("textColor");
+    if (bgEl) bgEl.disabled = colorsDisabled;
+    if (txtEl) txtEl.disabled = colorsDisabled;
+
+    document.querySelectorAll(".cust-preset-btn").forEach((btn) => {
+      btn.disabled = !isOn;
+    });
+
+    if (resetCustomiserBtn) {
+      const isDefault =
+        !isOn &&
+        !useColors &&
+        CUST_VALUE_IDS.every((id) => String(settings[id]).toLowerCase() === String(CUST_DEFAULTS[id]).toLowerCase());
+      resetCustomiserBtn.disabled = isDefault;
+      resetCustomiserBtn.textContent = isDefault ? "Already at site default" : "Reset to Chrome / site default";
+    }
+
+    const previewBox = document.getElementById("previewBox");
+    const previewText = document.getElementById("previewText");
+    if (previewBox && previewText) {
+      if (!isOn) {
+        previewBox.classList.remove("is-custom");
+        previewBox.style.backgroundColor = "";
+        previewBox.style.color = "";
+        previewText.style.fontSize = "";
+        previewText.style.lineHeight = "";
+        previewText.style.letterSpacing = "";
+        previewText.textContent = "Using the website's original Chrome styling.";
+      } else {
+        previewBox.classList.add("is-custom");
+        previewBox.style.backgroundColor = useColors ? settings.bgColor : "";
+        previewBox.style.color = useColors ? settings.textColor : "";
+        previewText.style.fontSize = `${Math.min(Number(settings.fontSize), 24)}px`;
+        previewText.style.lineHeight = settings.lineHeight;
+        previewText.style.letterSpacing = `${settings.letterSpacing}px`;
+        previewText.textContent = "The quick brown fox jumps over the lazy dog.";
+      }
+    }
   }
 
-  async function applyStylesToActiveTab() {
-    const settings = getStyleSettings();
-    updateStyleLabels();
-    if (chrome.storage?.local) chrome.storage.local.set({ settings });
+  async function applyStylesToTab(settings) {
+    updateCustomiserUI(settings);
+    if (chrome.storage?.local) await chrome.storage.local.set({ settings });
+
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab || typeof tab.id !== "number") return;
+
+    const url = tab.url || "";
+    const restricted =
+      url.startsWith("chrome://") ||
+      url.startsWith("edge://") ||
+      url.startsWith("about:") ||
+      url.startsWith("chrome-extension://") ||
+      url.startsWith("https://chrome.google.com/webstore") ||
+      url.startsWith("https://chromewebstore.google.com");
+    if (restricted) return;
 
     try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (tab && tab.id) {
-        await chrome.tabs.sendMessage(tab.id, { type: "APPLY_STYLES", settings });
+      await chrome.tabs.sendMessage(tab.id, { type: "APPLY_STYLES", settings });
+      const notice = document.getElementById("pageNotice");
+      if (notice) notice.classList.remove("show");
+    } catch (e) {
+      const notice = document.getElementById("pageNotice");
+      if (notice) {
+        notice.innerHTML = "Please refresh (<strong>F5</strong>) this webpage once so live customising connects!";
+        notice.classList.add("show");
       }
-    } catch (e) {}
+    }
+  }
+
+  async function checkActiveTabRestricted() {
+    const notice = document.getElementById("pageNotice");
+    if (!notice) return;
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const url = tab && tab.url ? tab.url : "";
+      const restricted =
+        url.startsWith("chrome://") ||
+        url.startsWith("edge://") ||
+        url.startsWith("about:") ||
+        url.startsWith("chrome-extension://") ||
+        url.startsWith("https://chrome.google.com/webstore") ||
+        url.startsWith("https://chromewebstore.google.com");
+      if (restricted) {
+        notice.innerHTML = "Browser system pages (like <code>chrome://</code>) can't be modified, but your settings are saved for regular websites.";
+      }
+      notice.classList.toggle("show", restricted);
+    } catch (e) {
+      notice.classList.remove("show");
+    }
   }
 
   if (chrome.storage?.local) {
     chrome.storage.local.get("settings", ({ settings }) => {
-      const s = settings || styleDefaults;
-      styleIds.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el && s[id] !== undefined) el.value = s[id];
-      });
-      if (customiserEnabledEl) customiserEnabledEl.checked = Boolean(s.enabled);
-      if (customColorsEnabledEl) customColorsEnabledEl.checked = Boolean(s.applyColors);
-      updateStyleLabels();
+      setCustomiserFormValues(settings);
+      updateCustomiserUI(getCustomiserSettings());
     });
+  } else {
+    updateCustomiserUI(getCustomiserSettings());
+  }
+  checkActiveTabRestricted();
+
+  CUST_VALUE_IDS.forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", () => applyStylesToTab(getCustomiserSettings()));
+    }
+  });
+
+  if (customiserEnabledEl) {
+    customiserEnabledEl.addEventListener("change", () => applyStylesToTab(getCustomiserSettings()));
   }
 
-  ["fontSize", "lineHeight", "letterSpacing"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener("input", () => {
-        if (customiserEnabledEl && !customiserEnabledEl.checked) customiserEnabledEl.checked = true;
-        applyStylesToActiveTab();
-      });
-    }
+  if (overrideColorsEl) {
+    overrideColorsEl.addEventListener("change", () => applyStylesToTab(getCustomiserSettings()));
+  }
+
+  document.querySelectorAll(".cust-preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const preset = CUST_PRESETS[btn.dataset.preset];
+      if (!preset) return;
+      if (customiserEnabledEl) customiserEnabledEl.checked = true;
+      if (overrideColorsEl) overrideColorsEl.checked = true;
+      const bgEl = document.getElementById("bgColor");
+      const txtEl = document.getElementById("textColor");
+      if (bgEl) bgEl.value = preset.bgColor;
+      if (txtEl) txtEl.value = preset.textColor;
+      applyStylesToTab(getCustomiserSettings());
+    });
   });
 
-  ["bgColor", "textColor"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) {
-      el.addEventListener("input", () => {
-        if (customiserEnabledEl) customiserEnabledEl.checked = true;
-        if (customColorsEnabledEl) customColorsEnabledEl.checked = true;
-        applyStylesToActiveTab();
-      });
-    }
-  });
-
-  if (customiserEnabledEl) customiserEnabledEl.addEventListener("change", applyStylesToActiveTab);
-  if (customColorsEnabledEl) customColorsEnabledEl.addEventListener("change", applyStylesToActiveTab);
-
-  const resetCustomiserBtn = document.getElementById("resetCustomiserBtn");
   if (resetCustomiserBtn) {
     resetCustomiserBtn.addEventListener("click", () => {
-      styleIds.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = styleDefaults[id];
-      });
-      if (customiserEnabledEl) customiserEnabledEl.checked = false;
-      if (customColorsEnabledEl) customColorsEnabledEl.checked = false;
-      applyStylesToActiveTab();
+      setCustomiserFormValues(CUST_DEFAULTS);
+      applyStylesToTab({ ...CUST_DEFAULTS });
     });
   }
 
   if (openCustomiserBtn) {
     openCustomiserBtn.addEventListener("click", () => {
+      checkActiveTabRestricted();
       switchView(currentView === "customiser" ? lastMainView : "customiser");
     });
   }
@@ -227,7 +356,9 @@ document.addEventListener("DOMContentLoaded", () => {
     closeCustomiserBtn.addEventListener("click", () => switchView(lastMainView));
   }
 
-  // Session Setup
+  // =========================================================================
+  // Focus Session Setup & Active Timer
+  // =========================================================================
   taskChips.forEach((chip) => {
     chip.addEventListener("click", () => {
       taskChips.forEach((c) => c.classList.remove("active"));

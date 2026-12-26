@@ -152,13 +152,13 @@
       <section class="scroll-section">
         <div class="section-title-row"><span class="section-title">📜 Scroll Behaviour</span></div>
         <div class="scroll-status-card" id="scrollStatusCard">
-          <div class="scroll-icon-wrap"><span id="scrollIcon">🟢</span></div>
+          <div class="scroll-icon-wrap"><span id="scrollIcon">⏳</span></div>
           <div class="scroll-info">
             <div class="scroll-state-row">
-              <span class="scroll-state-badge focused" id="scrollBadge">Focused</span>
+              <span class="scroll-state-badge" id="scrollBadge">Waiting</span>
               <span class="scroll-confidence" id="scrollConfidence">-</span>
             </div>
-            <p class="scroll-desc" id="scrollDesc">Tracking reading pace...</p>
+            <p class="scroll-desc" id="scrollDesc">Open a study webpage to track scrolling.</p>
           </div>
         </div>
       </section>
@@ -199,57 +199,114 @@
       </div>
     </main>
 
-        <!-- 4. READING CUSTOMISER VIEW -->
+    <!-- 4. READING CUSTOMISER VIEW -->
     <main id="customiserView" class="view-panel" style="display: none;">
-      <div class="form-group" style="flex-direction:row; justify-content:space-between; align-items:center;">
-        <span style="font-size:14px; font-weight:800; color:#2F4B40;">🎨 Reading Customiser</span>
-        <button type="button" id="closeCustomiserBtn" class="nav-btn" style="padding:5px 10px;">← Back</button>
-      </div>
-
-      <div class="form-group">
-        <label class="auto-break-row" for="customiserEnabled" style="padding-top:0;">
-          <input type="checkbox" id="customiserEnabled">
-          <span style="font-weight:700; color:#2F4B40;">Enable page customiser</span>
-        </label>
-
-        <label class="field-label">
-          <span>Font size</span>
-          <span class="field-hint"><span id="fontSizeVal">18</span>px</span>
-        </label>
-        <input type="range" id="fontSize" class="range-slider" min="12" max="32" value="18">
-
-        <label class="field-label">
-          <span>Line spacing</span>
-          <span class="field-hint" id="lineHeightVal">1.6</span>
-        </label>
-        <input type="range" id="lineHeight" class="range-slider" min="1" max="2.5" step="0.1" value="1.6">
-
-        <label class="field-label">
-          <span>Letter spacing</span>
-          <span class="field-hint"><span id="letterSpacingVal">0</span>px</span>
-        </label>
-        <input type="range" id="letterSpacing" class="range-slider" min="0" max="5" step="0.5" value="0">
-
-        <label class="auto-break-row" for="customColorsEnabled" style="padding-top:4px;">
-          <input type="checkbox" id="customColorsEnabled">
-          <span style="font-weight:600; color:#2F4B40;">Customise page colours</span>
-        </label>
-
-        <div class="color-grid" style="margin-top:4px;">
-          <label class="color-box">
-            <span>Background</span>
-            <input type="color" id="bgColor" value="#ffffff">
-          </label>
-          <label class="color-box">
-            <span>Text</span>
-            <input type="color" id="textColor" value="#000000">
-          </label>
+      <div class="cust-top-bar">
+        <div>
+          <div style="font-size:14px; font-weight:800; color:#2F4B40;">🎨 Reading Customiser</div>
+          <div style="font-size:11px; color:#5E7B6F;">Adjust text without breaking site defaults</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span id="custStatusBadge" class="cust-status-pill">Original</span>
+          <button type="button" id="closeCustomiserBtn" class="nav-btn" style="padding:5px 10px;">← Back</button>
         </div>
       </div>
 
-      <button type="button" id="resetCustomiserBtn" class="btn btn-block" style="background:#FFFFFF; color:#2F4B40; border:1.5px solid #D5E3DC;">
-        ↺ Reset to Original Page
-      </button>
+      <div id="pageNotice" class="cust-notice">
+        Browser system pages (like <code>chrome://</code>) can't be modified, but your settings are saved for regular websites.
+      </div>
+
+      <div class="form-group">
+        <label class="cust-toggle-row" for="customiserEnabled">
+          <div class="cust-toggle-label">
+            <span class="cust-toggle-title">Enable customiser</span>
+            <span class="cust-toggle-desc" id="enabledDesc">Showing each site's actual default style</span>
+          </div>
+          <span class="cust-switch">
+            <input type="checkbox" id="customiserEnabled">
+            <span class="cust-slider-toggle"></span>
+          </span>
+        </label>
+      </div>
+
+      <div id="controlsWrap" class="cust-controls-wrap">
+        <div class="form-group">
+          <p class="cust-section-label">Typography</p>
+
+          <div class="cust-control">
+            <div class="cust-control-head">
+              <label for="fontSize">Font size</label>
+              <span id="fontSizeVal" class="cust-value-pill">16px</span>
+            </div>
+            <input type="range" id="fontSize" class="cust-range" min="12" max="32" step="1" value="16">
+          </div>
+
+          <div class="cust-control">
+            <div class="cust-control-head">
+              <label for="lineHeight">Line spacing</label>
+              <span id="lineHeightVal" class="cust-value-pill">1.5</span>
+            </div>
+            <input type="range" id="lineHeight" class="cust-range" min="1" max="2.5" step="0.1" value="1.5">
+          </div>
+
+          <div class="cust-control">
+            <div class="cust-control-head">
+              <label for="letterSpacing">Letter spacing</label>
+              <span id="letterSpacingVal" class="cust-value-pill">0px</span>
+            </div>
+            <input type="range" id="letterSpacing" class="cust-range" min="0" max="5" step="0.5" value="0">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="cust-toggle-row" for="overrideColors">
+            <div class="cust-toggle-label">
+              <span class="cust-toggle-title">Custom colours</span>
+              <span class="cust-toggle-desc">Keep site colours when turned off</span>
+            </div>
+            <span class="cust-switch">
+              <input type="checkbox" id="overrideColors">
+              <span class="cust-slider-toggle"></span>
+            </span>
+          </label>
+
+          <div id="colorControls" class="cust-color-controls">
+            <div id="colorGrid" class="cust-color-grid">
+              <label class="cust-color-field" for="bgColor">
+                <input type="color" id="bgColor" value="#ffffff">
+                <div class="cust-color-meta">
+                  <span class="cust-color-name">Background</span>
+                  <span id="bgColorHex" class="cust-color-hex">#FFFFFF</span>
+                </div>
+              </label>
+
+              <label class="cust-color-field" for="textColor">
+                <input type="color" id="textColor" value="#1a1a1a">
+                <div class="cust-color-meta">
+                  <span class="cust-color-name">Text</span>
+                  <span id="textColorHex" class="cust-color-hex">#1A1A1A</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="cust-preset-row">
+              <button type="button" class="cust-preset-btn" data-preset="light" style="background:#ffffff;color:#1a1a1a;">Light</button>
+              <button type="button" class="cust-preset-btn" data-preset="sepia" style="background:#f6eedf;color:#3b2f20;">Sepia</button>
+              <button type="button" class="cust-preset-btn" data-preset="dark" style="background:#161b22;color:#e6edf3;">Dark</button>
+              <button type="button" class="cust-preset-btn" data-preset="contrast" style="background:#000000;color:#ffe600;">Contrast</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <p class="cust-section-label">Preview</p>
+        <div id="previewBox" class="cust-preview-box">
+          <p id="previewText" class="cust-preview-text">Using the website's original Chrome styling.</p>
+        </div>
+      </div>
+
+      <button type="button" id="resetCustomiserBtn" class="cust-reset-btn">Reset to Chrome / site default</button>
     </main>
 
     <!-- Footer -->

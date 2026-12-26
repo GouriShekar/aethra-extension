@@ -2,6 +2,9 @@
 (function () {
   if (!document.body || document.getElementById("pippo-wrapper")) return;
 
+  const STYLE_ID = "reading-customiser-style";
+  const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+
   let pippoEnabled = true;
   let isSessionActive = false;
   let hasReceivedVerdict = false;
@@ -205,45 +208,85 @@
     if (!enabled) resetPippoCalm();
   }
 
-  function applyReadingStyles(s) {
-    let style = document.getElementById("reading-customiser-style");
-    if (!s || s.enabled === false) {
-      if (style) style.remove();
+  // 3. READING CUSTOMISER (proportional headings + full site wrapper support + theme preservation)
+  function clampNumber(value, min, max, fallback) {
+    const num = Number(value);
+    if (!Number.isFinite(num)) return fallback;
+    return Math.min(max, Math.max(min, num));
+  }
+
+  function safeColor(value, fallback) {
+    return typeof value === "string" && HEX_COLOR_RE.test(value) ? value : fallback;
+  }
+
+  function removeStyles() {
+    const existing = document.getElementById(STYLE_ID);
+    if (existing) existing.remove();
+  }
+
+  function buildCss(raw) {
+    const fontSize = clampNumber(raw.fontSize, 12, 32, 16);
+    const lineHeight = clampNumber(raw.lineHeight, 1, 2.5, 1.5);
+    const letterSpacing = clampNumber(raw.letterSpacing, 0, 5, 0);
+    const overrideColors = raw.overrideColors === true || raw.applyColors === true;
+
+    const h1Size = Math.round(fontSize * 1.75);
+    const h2Size = Math.round(fontSize * 1.45);
+    const h3Size = Math.round(fontSize * 1.25);
+    const h4Size = Math.round(fontSize * 1.1);
+    const ex = ":not(#pippo-wrapper):not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay):not(#aethra-quiz-lock-overlay *)";
+
+    const rules = [
+      `p${ex}, li${ex}, td${ex}, th${ex}, dd${ex}, dt${ex}, blockquote${ex}, span${ex}, a${ex}, article${ex}, main p${ex}, div${ex} {
+        font-size: ${fontSize}px !important;
+        line-height: ${lineHeight} !important;
+        letter-spacing: ${letterSpacing}px !important;
+      }`,
+      `h1${ex} { font-size: ${h1Size}px !important; line-height: ${Math.max(1.15, lineHeight - 0.25).toFixed(2)} !important; letter-spacing: ${letterSpacing}px !important; }`,
+      `h2${ex} { font-size: ${h2Size}px !important; line-height: ${Math.max(1.2, lineHeight - 0.2).toFixed(2)} !important; letter-spacing: ${letterSpacing}px !important; }`,
+      `h3${ex} { font-size: ${h3Size}px !important; line-height: ${Math.max(1.25, lineHeight - 0.15).toFixed(2)} !important; letter-spacing: ${letterSpacing}px !important; }`,
+      `h4${ex} { font-size: ${h4Size}px !important; line-height: ${Math.max(1.25, lineHeight - 0.1).toFixed(2)} !important; letter-spacing: ${letterSpacing}px !important; }`
+    ];
+
+    if (overrideColors) {
+      const bgColor = safeColor(raw.bgColor, "#ffffff");
+      const textColor = safeColor(raw.textColor, "#1a1a1a");
+
+      rules.push(
+        `html, body {
+          background: ${bgColor} !important;
+          background-color: ${bgColor} !important;
+          color: ${textColor} !important;
+        }`,
+        `body *${ex}:not(img):not(video):not(canvas):not(svg):not(svg *):not(button):not(input):not(select) {
+          background-color: transparent !important;
+          background-image: none !important;
+          color: ${textColor} !important;
+        }`,
+        `a${ex} {
+          color: ${textColor} !important;
+          text-decoration-color: currentColor !important;
+        }`
+      );
+    }
+
+    return rules.join("\n");
+  }
+
+  function applyReadingStyles(settings) {
+    if (!settings || settings.enabled !== true) {
+      removeStyles();
       return;
     }
+
+    let style = document.getElementById(STYLE_ID);
     if (!style) {
       style = document.createElement("style");
-      style.id = "reading-customiser-style";
+      style.id = STYLE_ID;
       (document.head || document.documentElement).appendChild(style);
     }
-    const colorCss = s.applyColors
-      ? `
-      html, body {
-        background: ${s.bgColor} !important;
-        background-color: ${s.bgColor} !important;
-      }
-      body *:not(#pippo-wrapper):not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay):not(#aethra-quiz-lock-overlay *) {
-        background-color: transparent !important;
-        color: ${s.textColor} !important;
-      }`
-      : "";
 
-    style.textContent = `
-      ${colorCss}
-      p:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
-      li:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
-      td:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
-      blockquote:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
-      span:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
-      a:not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay *),
-      div:not(#pippo-wrapper):not(#pippo-wrapper *):not(#aethra-quiz-lock-overlay):not(#aethra-quiz-lock-overlay *),
-      h1:not(#pippo-wrapper *), h2:not(#pippo-wrapper *),
-      h3:not(#pippo-wrapper *), h4:not(#pippo-wrapper *) {
-        font-size: ${s.fontSize}px !important;
-        line-height: ${s.lineHeight} !important;
-        letter-spacing: ${s.letterSpacing}px !important;
-      }
-    `;
+    style.textContent = buildCss(settings);
   }
 
   function syncSessionState(session) {
@@ -271,7 +314,7 @@
         if (res.strikeTime) config.strikeTime = res.strikeTime;
         if (res.mercifulMode !== undefined) config.mercifulMode = res.mercifulMode;
         if (typeof res.aethra_pippo_enabled === "boolean") applyPippoVisibility(res.aethra_pippo_enabled);
-        if (res.settings) applyReadingStyles(res.settings);
+        applyReadingStyles(res.settings);
         if (res.aethra_quiz_lock_tab_id) applyQuizLockOverlay(res.aethra_quiz_lock_tab_id);
         syncSessionState(res.focusSession);
       }
@@ -340,7 +383,8 @@
     chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       if (msg.type === "APPLY_STYLES") {
         applyReadingStyles(msg.settings);
-        return;
+        sendResponse({ ok: true });
+        return false;
       }
 
       if (msg.action === "EXTRACT_STUDY_TEXT") {
